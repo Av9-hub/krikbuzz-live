@@ -1,0 +1,67 @@
+# Database design (MongoDB)
+
+Planned logical model. Fields below are not final TypeScript/Mongoose code. Use normalized lowercase email, UTC timestamps, ObjectIds for internal entities or consistent strings in DTOs; `demo` is the stable public match ID. Store integer runs and counts. Validate all invariants on the server. Transactions require a MongoDB replica set.
+
+| Collection | Key data |
+| --- | --- |
+| users | _id, email, name, passwordHash, role (fan/admin), createdAt, updatedAt |
+| matches | _id (demo), currentCycleId, lastSeq, currentInnings, status, current score (runs, wickets, legalBalls), strikerId, nonStrikerId, bowlerId, freeHit, version, updatedAt |
+| matchCycles | _id, matchId, cycleNumber, teams (roster snapshots), innings summaries and player stats, status, result, startedAt, completedAt |
+| balls | _id, matchId, cycleId, seq, innings, over, legalBallNumber, batterId, bowlerId, battingRuns, extras (type/count), totalRuns, isLegal, wicket (nullable), scoreAfter, commentary, commentaryStatus, createdAt |
+| overs | _id, matchId, cycleId, innings, over, totalRuns, legalBalls, status (OPEN/LOCKED/SETTLED), actualBucket, version, startedAt, completedAt |
+| predictions | _id, userId, matchId, cycleId, innings, over, bucket (0-5/6-10/11+), points, status (PENDING/SETTLED), createdAt, settledAt |
+| chatMessages | _id, matchId, cycleId, userId, text, createdAt |
+| aiJobs | _id, deterministic jobKey, type (COMMENTARY/INNINGS_SUMMARY), matchId, cycleId, ballSeq (for commentary), innings (for summary), status (PENDING/PROCESSING/COMPLETED/FAILED), attempts, nextRetryAt, leaseUntil, expiresAt (completed only), createdAt |
+
+Match state holds the minimal current snapshot for recovery. Cycle state retains both innings and player stats. Update duplicated snapshot/cycle fields in the same transaction; define one canonical computation in the cricket engine. Ball scoreAfter must contain enough context (cycle, innings, score, legal balls and transition metadata) to apply replay correctly across innings/rollover. Store compact player-stat deltas or authoritative stats snapshot as needed; agree DTO before coding. Avoid copying full rosters into every ball. Wides/no-balls increment seq but not legal balls. Use one-based innings (1,2) and over numbers (1..20); legal-ball display is separate.
+
+## Relationships
+
+```mermaid
+erDiagram
+  MATCHES ||--o{ MATCH_CYCLES : contains
+  MATCH_CYCLES ||--o{ BALLS : contains
+  MATCH_CYCLES ||--o{ OVERS : contains
+  OVERS ||--o{ PREDICTIONS : receives
+  USERS ||--o{ PREDICTIONS : makes
+  USERS ||--o{ CHAT_MESSAGES : posts
+  MATCH_CYCLES ||--o{ CHAT_MESSAGES : scopes
+  MATCH_CYCLES ||--o{ AI_JOBS : queues
+```
+
+## Indexes
+
+| Collection | Fields in order | Constraint / query |
+| --- | --- | --- |
+| users | email | UNIQUE, lookup |
+| matchCycles | matchId, cycleNumber | UNIQUE |
+| balls | matchId, seq | UNIQUE; ascending replay and high-water retrieval |
+| balls | cycleId, innings, over, seq | Over history |
+| overs | cycleId, innings, over | UNIQUE; lock coordination |
+| predictions | userId, cycleId, innings, over | UNIQUE |
+| predictions | cycleId, innings, over, status | Settlement |
+| predictions | cycleId, status, userId | Leaderboard aggregation |
+| chatMessages | matchId, createdAt, _id | Cursor pagination |
+| aiJobs | jobKey | UNIQUE; one job per logical output |
+| aiJobs | status, nextRetryAt | Poll ready work |
+| aiJobs | status, leaseUntil | Recover expired processing |
+| aiJobs | expiresAt | TTL expireAfterSeconds=0, set only on completed jobs |
+
+The _id index on matches identifies the stream. Create indexes before serving prediction/auth requests; do not rely solely on app checks. Ensure cycleId is globally unique if matchId is omitted from a compound index.
+
+For replay: find {matchId: "demo", seq: {$gt: since}}, sort seq ascending; apply a captured upper bound for socket replay. Verify index use with explain during development.
+
+## Persistence invariants
+
+- Every committed delivery receives one globally increasing seq within its stream. No gaps from an aborted transaction; recover ambiguous commits before issuing another logical delivery.
+- Score, over status, current seq, cycle/player stats, ball and durable commentary job commit atomically. Prediction settlement is atomic and idempotent.
+- Prediction submit must write to the same open-over document as the simulator's lock (not read alone) and create only one record. Transaction retry revalidates lock/cycle.
+- Leaderboard is a query over settled predictions in the active cycle, not a mutable score maintained separately (initially).
+- Approved chats persisted prior to broadcast; rejected messages not in public chat collection.
+- AI job lease expires so another worker can reclaim after crash. Persist the validated commentary on the ball before deleting/expiring completed jobs; no silent loss of failed jobs. Record attempt outcomes.
+
+## Retention and capacity
+
+At a delivery every 3 seconds: 28,800/day, 864,000/30 days, 1,152,000/40 days. At an illustrative 500-byte raw ball document, 40 days is ~576 MB before indexes, commentary size, other documents, overhead and compression. Measure actual BSON size and database stats on representative fixtures. Do not assume a free-tier quota is adequate.
+
+Retain *all* ball events through assessment, plus match cycles, predictions, users and approved chat. Completed AI job docs may expire after 24h (proposal); pending/failed jobs retained for recovery and diagnosis. Limit AI retries and monitor storage; if storage exceeds budget, review hosting/storage layout rather than truncate required replay.

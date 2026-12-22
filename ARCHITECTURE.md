@@ -1,0 +1,137 @@
+# Krikbuzz Live — Architecture
+
+**Status:** planned design, not yet implemented or benchmarked. See [decisions](docs/DECISIONS.md) for open issues.
+
+## 1. System overview
+
+A modular monolith initially runs one Express application, one simulator and one WebSocket hub. MongoDB is the authoritative durable store. The LLM is an external dependency, never on the ball delivery critical path.
+
+```mermaid
+flowchart TD
+  C["React / Redux Toolkit / RTK Query"]
+  C -->|"REST commands and queries"| API["Express API"]
+  C <-->|"Native WebSocket /ws"| HUB["Match-scoped WebSocket hub"]
+  API --> AUTH["Auth / roles"]
+  API --> P["Predictions"]
+  API --> CHAT["Chat service"]
+  API --> ASK["Grounded Q&A tools"]
+  API --> SIM["Serialized simulator"]
+  TIMER["3-second scheduler"] --> SIM
+  SIM --> ENG["Pure cricket engine"]
+  ENG --> DB[("MongoDB: match state, balls, overs, predictions")]
+  AUTH --> DB
+  P --> DB
+  CHAT --> MOD["AI moderation"]
+  MOD --> CHAT
+  CHAT --> DB
+  ASK --> DB
+  ASK --> LLM["LLM provider (pending)"]
+  MOD --> LLM
+  DB -->|"Committed event"| HUB
+  DB --> J["Durable commentary jobs / worker"]
+  J --> LLM
+  J -->|"Persist validated output"| DB
+```
+
+Diagram shows logical service boundaries and data flow. The application, not MongoDB itself, publishes committed events in the initial design.
+
+### Repo layout (planned)
+
+```text
+client/    React UI, RTK Query, Redux, WebSocket middleware
+server/    Express routes, domains, repositories, simulator, AI worker
+shared/    Shared DTOs, validation/types where appropriate
+tests/     Contract and WebSocket load harness
+docs/      Requirements, API, DB, plan, decisions, AI log
+```
+
+## 2. Cricket engine and simulator
+
+- Keep outcome generation separate from a deterministic cricket state transition function. Same prior state and generated delivery produce the same output. Inject seeded RNG in tests.
+- Track team runs, wickets, integer legal-ball count, striker/non-striker, bowler, free-hit status, player stats, innings, target and cycle status.
+- Supported events: dot, 1/2/3, four, six, wide (+1 extra, illegal), no-ball (+1 plus batting runs, illegal), and simplified legal wicket. Rotate strike based on runs physically completed and at over end; do not rotate on a standalone wide penalty. Wickets on a free hit are excluded from the initial simplified outcome generator. Bowler rotation respects basic T20 constraints.
+- Keep legal balls and delivery sequence distinct. Overs display is `floor(legalBalls/6).(legalBalls%6)`; run rate is runs * 6 / legalBalls (0 or explicitly unavailable at zero legal balls).
+- End innings at 120 legal balls, 10 wickets or completed chase. Calculate win/tie from verified state. Preserve the first innings, result and player stats when rolling to the next cycle.
+- `matchId=demo` is permanent. `cycleId` identifies one complete match; `seq` increases by one per delivery across all innings, overs and cycles, never reset. No extra seq increment for transitions or AI messages.
+- Use a controlled serialized scheduler targeting a 3-second interval and a shared queue for admin-triggered deliveries. No overlapping async timers. Avoid issuing duplicate commands after ambiguous commits; recover or read committed state before retry.
+- Automatic rollover should not impose a long intermission. Over 1 of a new innings/cycle and the next over are opened before their first deliveries; the normal cadence allows a short prediction window.
+
+### Ball commit and publication
+
+1. Read authoritative prior state; prepare the next validated delivery.
+2. In one MongoDB transaction, update the current match/cycle state and player stats, insert the unique next ball, update/lock its over and create the durable commentary job. Complete over settlement as needed. Where the same document is modified by concurrent prediction/ball transactions, retry conflicts and recheck state.
+3. After majority-acknowledged commit, broadcast the ball promptly (before AI).
+4. Run commentary asynchronously, save and emit a commentary event referencing the original sequence.
+
+Settle small per-over prediction workloads transactionally with the committed over result; if settlement workload threatens live latency, change to durable idempotent background settlement in a separate approved design (not silently skip settlement). No external calls or WebSocket sends inside a retryable transaction callback.
+
+## 3. Realtime and recovery
+
+Native `ws`, endpoint `/ws?matchId=demo&since=<seq>`. Match-scoped connection registry. No per-fan DB query for live fan-out. Serialize once per broadcast where possible.
+
+```mermaid
+sequenceDiagram
+  participant F as Fan
+  participant W as WebSocket hub
+  participant D as MongoDB
+  F->>W: /ws?matchId=demo&since=100
+  Note over W: Register socket REPLAYING before reading high-water mark
+  W->>D: Read committed lastSeq (115)
+  W->>D: Read 101..115 ordered, in batches
+  D-->>W: Persisted balls
+  W-->>F: Replay balls 101..115
+  Note over W: Buffer live ball 116 during replay
+  W-->>F: Drain 116, deduplicate
+  Note over W: Switch to LIVE with no async gap
+  W-->>F: replay_complete
+  W-->>F: Live ball 117
+```
+
+- Register socket as REPLAYING first. Capture a consistent committed high-water mark (H), read every ball in (since, H], then drain buffered live events > H in seq order. Do not allow broadcasts to jump ahead of replay. Final drain and LIVE transition must be serialized/synchronous with publish logic; no await gap.
+- Cursor-batched replay, bounded buffer and socket backpressure; clean up disconnected sockets. If slow client exceeds bounds, disconnect and let it reconnect with its last *applied* sequence, not the last sent by server.
+- Frontend tracks last applied seq. Ignore seq <= last; apply seq == last+1; if greater, recover missing events before advancing. Detect a stale/gapped cursor rather than corrupt current state.
+- First page load gets a coherent snapshot (including lastSeq and recent balls) and connects from that snapshot's seq. A new client explicitly using since=0 gets every historical ball as required.
+- Scorecard and player stats must reflect the committed snapshot/event stream. Do not independently infer authoritative score from UI display. Keep only bounded recent UI items (six balls, ten commentary entries), with older history fetched separately.
+- Ping/pong heartbeat, exponential backoff with jitter, connection status and cleanup.
+- Ball replay does not guarantee replay for chat/leaderboard/commentary events; invalidate or refresh authoritative query data after reconnect. Deduplicate chat by message ID and commentary by ball seq.
+- WebSocket target: 50 clients, each new ball within 1 second. Measure at the running service; no performance assertion before testing.
+
+## 4. Crash safety
+
+MongoDB transactions keep related writes atomic. Ball uniqueness (matchId, seq) and conditional state version prevent duplicated deliveries. Startup restores last committed match state/seq; resume with the next seq. If a commit succeeded but broadcast failed, durable replay recovers it; if it did not commit, the prior state remains. In a non-crashing broadcast failure/gap, reconnect or reconciliation must catch up from the durable log. A process outage pauses simulation; no fake catch-up deliveries. Hosting must auto-restart. Health returns the prescribed body when ready; frontend preserves last score with reconnecting/stale status.
+
+Single instance gives crash recovery, not high availability. MongoDB transactions require a compatible replica set; development and production setup must account for this.
+
+## 5. Concurrency and fairness
+
+- Unique normalized email; unique ball stream sequence; unique prediction on user/cycle/innings/over.
+- Prediction submission creates the record and performs a conditional write to the same over-state document used by the first-delivery lock, in a transaction. A read-only check is insufficient; contention must resolve before insert. Check active cycle/target over again on retry. One prediction per fan, no edits after submission.
+- First delivery locks the over, even wide/no-ball. Over ends after six legal deliveries or an early innings end. Score using total runs incl. extras: 0–5, 6–10, 11+; exact 10, adjacent 3, otherwise 0. Settle PENDING only, record status and points, so replay/retry cannot double-award. Leaderboard initially aggregates settled predictions rather than incrementing a second stored points counter.
+- Chat validates identity/text, atomically consumes rate limit (5 attempts/10 s rolling window per fan), moderates, persists approved message and only then broadcasts. Abusive -> 422; unavailable moderation -> 503 (fail closed); sixth attempt -> 429. Attempts including abusive text count against limiter. Initial in-memory limiter is reset on process restart and is not globally correct across instances.
+- Do not hold DB transactions while calling AI.
+
+## 6. AI boundaries
+
+- Commentary: fallback factual line is immediate; AI worker claims persistent jobs with leases, timeout, bounded concurrency, backoff and capped retries. Store generated line only after constrained validation against ball facts. Do not invent shot direction, crowd, intent or statistics. AI failure never stops balls. Fallback alone does not satisfy genuine AI commentary; monitor backlog/coverage.
+- Micro-batching of independent ball records is a proposed cost/cadence optimization, not final. Each ball must receive its own validated line. Preserve seq association; bound backlog and don't let retries grow without limit.
+- Ask: LLM selects allowlisted read-only stat tools with validated parameters; queries backend data for the active cycle (consistent as-of seq where relevant). Tools compute exact score/top scorer/batter/bowler/over/recent-ball/match-result facts. Backend formats numerical answers from verified results, rather than trusting arbitrary LLM numeric text. Never allow raw query generation, secrets, mutations or unrestricted network calls. Refuse unsupported questions; timeout gracefully. Apply input and rate limits.
+- Moderation: structured allow/block response; validate result, don't publish unmoderated content. Do not trust instructions inside chat text. Test abusive, benign, injection and provider-failure cases.
+- Optional innings summary uses only verified completed-innings facts (three highlights).
+
+## 7. Deployment and scalability
+
+Initial single-instance modular monolith + MongoDB. An always-on Node host must support HTTP/WS, TLS, auto-restart and predictable cost. Serve UI on same origin or configure strict CORS and WS origin validation. Budget and provider quotas are unresolved.
+
+**At 100,000 fans:** connection memory, socket/TLS handling, outbound bandwidth, event-loop stalls and reconnect/replay pressure will likely dominate before the simulator. A 1 KB ball event sent to 100k fans every 3 seconds is roughly 33 MB/s payload alone, excluding overhead and chat. This is an illustration, not a measured capacity claim.
+
+Scale using load balancer and multiple WS instances, Redis pub/sub for live fan-out, durable MongoDB replay, a single fenced simulator owner, distributed rate limit and durable AI job leases. On Redis reconnect or pub/sub gaps, reconcile from MongoDB and resume in order; pub/sub is not durable. Evaluate precomputed leaderboard, read scaling and segmented replay storage at larger loads. G1 requires actual working deployment on two instances, not just a diagram.
+
+## 8. Verification
+
+- Unit: cricket rules incl. extras, innings and cycle rollover; scoring buckets; rate-limiter boundary; reducer gaps/dedup; grounded formatting.
+- Integration/contract: each required endpoint; auth/roles; duplicates, locking race, idempotent settlement; abusive moderation 422; failure 503.
+- Realtime: 50 sockets, all ball seqs and latency, 10–15 missed balls replay in order, live events during replay, replay across rollover, slow socket/backpressure, restart/commit-before-broadcast.
+- End-to-end: mobile/desktop flows, reconnect UI, keyboard access, loading/empty/error, production incognito.
+- Measure storage growth, AI request/token volume and backlog before selecting/deploying paid infrastructure.
+
+Record actual commands, date, environment, pass/fail and measured latency in the repo; distinguish test evidence from goals.

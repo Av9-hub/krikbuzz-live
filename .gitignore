@@ -1,0 +1,35 @@
+# Node.js and package-manager artifacts
+node_modules/
+.pnpm-store/
+.npm/
+dist/
+build/
+.vite/
+coverage/
+*.tsbuildinfo
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Local configuration / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Local test output
+playwright-report/
+test-results/

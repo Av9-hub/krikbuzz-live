@@ -1,0 +1,132 @@
+# API and WebSocket contract
+
+Assessment-required routes and bodies take precedence over all proposed extensions. JSON request/response, HTTP bearer token for protected REST routes. Use `demo` as public match ID. DTO examples are illustrative; fields not explicitly mandated may be extended consistently.
+
+## Mandatory REST API
+
+| Method | Path | Access | Required contract |
+| --- | --- | --- | --- |
+| GET | /api/health | Public | 200, exactly {"status":"ok"} when healthy |
+| POST | /api/auth/signup | Public | {email,password,name} -> {token,user} |
+| POST | /api/auth/login | Public | {email,password} -> {token,user} |
+| GET | /api/matches | Public | List of available match streams including demo (shape proposed below) |
+| GET | /api/matches/:id/balls?since=<seq> | Public | {"balls":[...]} every ball strictly after seq in ascending order |
+| POST | /api/matches/:id/predictions | Fan/admin | {innings,over,bucket}; bucket must be "0-5", "6-10", or "11+" |
+| GET | /api/matches/:id/leaderboard | Public | Current-cycle leaderboard |
+| POST | /api/matches/:id/chat | Fan/admin | {text}; abuse 422 |
+| POST | /api/matches/:id/ask | Fan/admin (proposed access) | {question} -> {"answer":"..."} |
+| POST | /api/matches/:id/simulate | Admin only | Generate one immediate delivery through shared serialized service (proposed behavior) |
+
+Protected requests use `Authorization: Bearer <token>`. Validate token signature/expiry and server-side role, reject signup role escalation, never expose passwordHash. Test both unauthenticated and fan access to admin route.
+
+### Signup/login
+
+```json
+{"token":"<jwt>","user":{"id":"user-id","name":"Test Fan","email":"fan@example.com","role":"fan"}}
+```
+
+Proposed status: 201 signup; 200 login.
+
+### Get matches / snapshot
+
+Proposed list response: `{"matches":[{"id":"demo","cycleId":"cycle-id","lastSeq":105,"innings":1,"status":"LIVE","score":{"runs":68,"wickets":2,"legalBalls":42}}]}`. UI bootstrap may use supporting snapshot endpoint, returning consistent score, roster/stats, prediction window, recent balls and cursor from the same committed state.
+
+### Replay
+
+`GET /api/matches/demo/balls?since=105`
+
+```json
+{
+  "balls": [
+    {
+      "matchId": "demo",
+      "cycleId": "cycle-id",
+      "seq": 106,
+      "innings": 1,
+      "over": 8,
+      "totalRuns": 4,
+      "isLegal": true,
+      "scoreAfter": {"runs":72,"wickets":2,"legalBalls":43}
+    }
+  ]
+}
+```
+
+Integer since >= 0, exclusive lower bound. Omitted since may default to 0 (proposed). Snapshot the committed high-water mark at request start. Return every matching ball; don't impose a UI history limit. Use bounded database batches/streaming of the required JSON envelope if needed for large histories. Unknown match -> 404; invalid cursor -> 400. If none, return {"balls":[]}.
+
+### Predictions
+
+```json
+{"innings":1,"over":9,"bucket":"6-10"}
+```
+
+One-based innings and over (T20). Backend binds current cycle, and validates that the requested next over is OPEN in the authoritative state. Optional cycleId may be accepted to reject a stale UI at rollover; never require it for contractual tests. 201 on success (proposed); 409 if duplicate/locked/stale cycle. The leaderboard initially returns proposed envelope `{"leaderboard":[{"userId":"...","name":"Fan","points":10,"rank":1}]}` sorted by points desc, stable tie ordering. Confirm any additional evaluator format requirements before implementation.
+
+### Chat / Ask
+
+```json
+{"text":"Great batting!"}
+```
+Approved chat is stored and a chat event broadcast; proposed 201 response includes saved message. 422 on abuse, 429 sixth attempt within rolling 10 seconds, 503 if moderation unavailable.
+
+```json
+{"question":"Who is the top scorer?"}
+```
+Required success/refusal shape: `{"answer":"This information is not available in the current match data."}`. Use verified data for supported questions.
+
+## WebSocket
+
+`/ws?matchId=demo&since=105` on the backend; use wss in production. Public read-only match subscription, so evaluator clients and guests can follow without login. No client chat/prediction mutation through WebSocket; REST bearer auth for commands.
+
+Each replayed and live delivery is one JSON message (not a batch wrapper), with exact mandatory `type: "ball"` and increasing integer `seq`.
+
+```json
+{
+  "type": "ball",
+  "matchId": "demo",
+  "cycleId": "cycle-id",
+  "seq": 106,
+  "innings": 1,
+  "over": 8,
+  "totalRuns": 4,
+  "isLegal": true,
+  "scoreAfter": {"runs":72,"wickets":2,"legalBalls":43}
+}
+```
+
+Ball DTO includes full required scoring data, player/stat deltas or snapshot and transition metadata as defined in shared types. Distinguish delivery innings from state after innings/cycle transition.
+
+Other proposed event contracts:
+
+| type | Suggested data |
+| --- | --- |
+| commentary | matchId, cycleId, ballSeq (or seq reference), commentary |
+| chat | matchId, cycleId, message (id, name, text, createdAt) |
+| leaderboard | matchId, cycleId, leaderboard or invalidation marker |
+| prediction_locked | matchId, cycleId, innings, over |
+| innings_summary | matchId, cycleId, innings, highlights |
+| match_completed | matchId, cycleId, result |
+| match_started | matchId, cycleId, initial snapshot |
+| replay_complete | matchId, lastSeq |
+
+Non-ball events do not consume ball seq or advance the ball cursor. Client must reconcile non-ball state on reconnect. A replay_complete marker signals completion; ensure it is not emitted before buffered balls have been drained and transition to live is ordered.
+
+## Supporting endpoints (proposed, implement as needed)
+
+- GET /api/auth/me — authenticated identity.
+- GET /api/matches/:id — consistent current snapshot including lastSeq, recent balls, stats and prediction window.
+- GET /api/matches/:id/chat — paginated chat history.
+- GET /api/matches/:id/predictions/me — authenticated user's predictions.
+- GET /api/matches/:id/history — paginated older balls (separate from complete required replay endpoint).
+
+## Errors
+
+Use stable `{"code":"PREDICTION_LOCKED","message":"This over has already started."}` shape; never expose a stack trace. 400 invalid input, 401 unauthenticated, 403 forbidden, 404 unknown match, 409 conflict, 422 abusive chat, 429 rate limited, 500 unexpected error, 503 temporary dependency outage.
+
+## AI tools (internal proposal)
+
+Allowlist names: get_match_score, get_top_scorer, get_batter_stats, get_bowler_stats, get_over_stats, get_match_result, get_recent_balls. Tools are read-only, validated, scoped to real persisted simulated data. The supplied brief gives exact public route names but does not enumerate AI tool names beyond a general instruction to preserve required names. Verify the assessment portal for any additional mandated names before changes.
+
+## Contract test priority
+
+Test literal route paths, required request fields, auth permissions, required response keys, every missed seq, 50 socket clients, monotonic seq across cycle rollover, prediction concurrency, 422 abuse and no broadcast, 429 rate limit, data-grounded Ask. Do not change required shapes to accommodate frontend shortcuts.
