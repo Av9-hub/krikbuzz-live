@@ -1,6 +1,6 @@
 # Krikbuzz Live — Architecture
 
-**Status:** planned design, only workspace scaffolding exists. See [decisions](docs/DECISIONS.md) for open issues.
+**Status:** planned design, workspace, backend foundation and authentication implemented locally. See [decisions](docs/DECISIONS.md) for open issues.
 
 ## 1. System overview
 
@@ -35,9 +35,13 @@ flowchart TD
 
 Diagram shows logical service boundaries and data flow. The application, not MongoDB itself, publishes committed events in the initial design.
 
-### Module 1 baseline
+### Modules 1–3
 
-Vite compiles React and Tailwind. The Redux Provider wraps the client and the store includes RTK Query middleware with no endpoints. Express listens locally after Zod validates PORT. Supertest imports the Express app separately from the listener. Both packages resolve shared types directly from TypeScript source. The health response type describes the assessment contract only. No routes, persistence, background work or concurrency behavior exist yet.
+Vite compiles React and Tailwind. The Redux Provider wraps the client and the store includes RTK Query middleware with no endpoints. Zod validates the MongoDB URI format, port and client origin. Mongoose connects and checks for a writable replica-set primary. A read inside a transaction verifies support without writing a document. Only then does Express listen on loopback.
+
+Helmet, exact-origin CORS and a 16 KiB JSON limit precede the public health route. The route pings MongoDB and returns the shared health response or 503. Unknown routes and request errors return safe JSON. SIGINT and SIGTERM stop new HTTP connections, allow up to ten seconds for requests to finish, then disconnect Mongoose. The User model is the only domain model. No background jobs run yet.
+
+Startup waits for the unique normalized email index. Signup validates and hashes the password before inserting a fan. A single insert plus the unique index resolves duplicate races. Login selects the normally hidden password hash for bcrypt comparison. Both routes explicitly return only safe user fields and a signed token containing the user ID and timestamps. The bearer middleware validates signature and expiration, then reloads the current user. Role middleware checks the database role, so deletion and demotion affect subsequent requests. Admin creation is a separate insert-only command. Protected application routes are pending.
 
 ### Repo layout (planned)
 

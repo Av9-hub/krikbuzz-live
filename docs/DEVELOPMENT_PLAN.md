@@ -4,13 +4,13 @@
 
 ## Approved workspace initialization · 23 December
 
-The dates below are the original targets. Module 1 verified locally. Await developer review before Module 2. Reassess remaining time after each module.
+The dates below are the original targets. Modules 1–3 verified locally. Await developer review before further work. Reassess remaining time after each module.
 
 1. Check installed Node/npm versions and compatibility, then pin versions and configure private npm workspaces for client, server and shared.
 2. Set up minimal React/Vite and Express TypeScript entry points and shared type exports. Add only foundation dependencies and one lockfile. Check ignore rules and placeholder configuration.
 3. Add root lint, format check, typecheck, build and Vitest scripts. Verify a clean install, workspace imports, local startup and a focused smoke test. Record results and stop for review.
 
-Health, auth, DB connections, simulator, product UI and deployment need separate approval.
+Simulator, product UI and deployment need separate approval.
 
 ## Day 1 — Dec 22: Design and working foundation
 
@@ -19,9 +19,10 @@ Health, auth, DB connections, simulator, product UI and deployment need separate
 - [x] Review published capacity and costs. See [remaining validation](FEASIBILITY.md).
 - [ ] Verify transaction support, actual usage and provider eligibility.
 - [x] Initialize npm workspaces, React/Vite/TypeScript/client and Express/TypeScript/server + shared DTOs; lint, format, test scripts.
-- [ ] Config validation, database connection, unique user index, /api/health.
-- [ ] Signup/login, hash password, JWT bearer middleware, server-side roles and test/demo seed strategy.
-- [ ] Unit/integration tests for health and auth; document exact working setup.
+- [x] Config validation, local database connection, transaction probe and /api/health tests.
+- [x] Unique user index with auth.
+- [x] Signup/login, hash password, JWT bearer middleware, server-side roles and test/demo seed strategy.
+- [x] Unit/integration tests for health and auth; document exact working setup.
 
 Suggested commits:
 - `docs: establish requirements architecture and API contracts`

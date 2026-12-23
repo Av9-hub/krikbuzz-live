@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "seed:admin": "node --env-file-if-exists=.env --env-file-if-exists=.env.seed --import tsx src/seed-admin.ts",
     "dev": "node --watch --env-file-if-exists=.env --import tsx src/index.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node --env-file-if-exists=.env dist/index.js",
@@ -10,13 +11,22 @@
   },
   "dependencies": {
     "@krikbuzz/shared": "0.0.0",
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.6",
     "express": "^5.1.0",
+    "helmet": "^8.3.1",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.6",
     "zod": "^4.1.0"
   },
   "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/cors": "^2.8.19",
     "@types/express": "^5.0.3",
-    "tsx": "^4.20.0",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/supertest": "^6.0.3",
+    "mongodb-memory-server-core": "^12.1.0",
     "supertest": "^7.1.4",
-    "@types/supertest": "^6.0.3"
+    "tsx": "^4.20.0"
   }
 }

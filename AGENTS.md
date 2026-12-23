@@ -8,7 +8,7 @@ Read README.md, ARCHITECTURE.md and every file in docs/. Read docs/ASSESSMENT.md
 
 ## Scope
 
-Only workspace initialization is approved so far. Wait for developer approval before implementing features. Work on one requested module at a time. Do not implement all five days at once.
+Modules 1–3 through authentication and authorization are approved. Wait for developer approval before implementing features. Work on one requested module at a time. Do not implement all five days at once.
 
 ## Mandatory coding standards
 
@@ -24,6 +24,7 @@ Only workspace initialization is approved so far. Wait for developer approval be
 10. Write focused, readable tests.
 11. Explain why complex logic is necessary before implementing it.
 12. Generate only code needed for the approved scope.
+13. Use TypeScript throughout the project. Keep code type-safe and readable for a developer comfortable with JavaScript and new to TypeScript. Prefer type inference, simple interfaces, type aliases and union types. Avoid unnecessary advanced generics, conditional types, decorators, complex utility types and excessive type abstractions. When an unfamiliar TypeScript concept is necessary, briefly explain what it does and why it helps.
 
 Keep the implementation understandable for the developer's walkthrough. Frontend, backend, database and all other infrastructure must each cost ₹0. Never use AWS or its services, including AWS-hosted database options. No purchases, paid plans, automatic billing or paid trials. Use only free AI unless the developer explicitly approves paid AI later. If a free option cannot meet the assessment, report the gap and discuss alternatives before changing scope.
 

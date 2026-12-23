@@ -27,7 +27,7 @@ Protected requests use `Authorization: Bearer <token>`. Validate token signature
 {"token":"<jwt>","user":{"id":"user-id","name":"Test Fan","email":"fan@example.com","role":"fan"}}
 ```
 
-Proposed status: 201 signup; 200 login.
+Implemented locally. Signup returns 201 and login returns 200. Signup ignores supplied roles and always creates a fan. Email is trimmed and lowercased. Names are trimmed to 1–80 characters. Signup passwords require at least 8 characters, with a 72 UTF-8 byte maximum on both routes. Errors use 400 for invalid bodies, 409 for duplicate email and 401 for invalid credentials. Bearer middleware rejects invalid or expired tokens with 401 and insufficient roles with 403.
 
 ### Get matches / snapshot
 

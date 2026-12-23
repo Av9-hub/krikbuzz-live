@@ -1,6 +1,6 @@
 # Database design (MongoDB)
 
-Planned logical model. Fields below are not final TypeScript/Mongoose code. Use normalized lowercase email, UTC timestamps, ObjectIds for internal entities or consistent strings in DTOs; `demo` is the stable public match ID. Store integer runs and counts. Validate all invariants on the server. Transactions require a MongoDB replica set.
+The users collection and unique email index are implemented. Other collections remain planned. Fields below are not final TypeScript/Mongoose code. Use normalized lowercase email, UTC timestamps, ObjectIds for internal entities or consistent strings in DTOs; `demo` is the stable public match ID. Store integer runs and counts. Validate all invariants on the server. Transactions require a MongoDB replica set.
 
 | Collection | Key data |
 | --- | --- |

@@ -19,12 +19,13 @@ Teams and players are fictional. All match data is simulated, not actual live cr
 
 React + Vite, TypeScript, Redux Toolkit + RTK Query, Tailwind CSS, Node.js + Express, MongoDB + Mongoose, native WebSockets (`ws`), Zod, JWT + bcrypt, Vitest + Supertest. The LLM provider and deployment services are pending feasibility checks. Redis is optional after mandatory features work.
 
-## Status — workspace scaffold
+## Status — authentication and authorization
 
 | Feature | Status |
 | --- | --- |
 | Requirements, architecture, database and API design | Documented; pending implementation review |
-| Auth / roles, health endpoint | Planned |
+| Module 2 | MongoDB transaction check, HTTP middleware, health and shutdown verified locally |
+| Module 3 | Signup, login, role middleware and admin seeding verified locally. Simulation endpoint pending. |
 | Simulator and scorecard | Planned |
 | WebSocket delivery and reconnect replay | Planned |
 | Predictions and leaderboard | Planned |
@@ -36,7 +37,7 @@ React + Vite, TypeScript, Redux Toolkit + RTK Query, Tailwind CSS, Node.js + Exp
 | Redis and AI innings summary | Optional, not implemented |
 | PWA, voice, wicket notifications | Bonus, not implemented |
 
-Only the workspace scaffold exists. No product features, deployment or accounts yet.
+No product features, deployment or accounts yet.
 
 ## Setup
 
@@ -47,17 +48,30 @@ npm ci
 npm run dev:client
 ```
 
-In another terminal run `npm run dev:server`. Visit [the Vite client](http://localhost:5173) or the address Vite prints. The page shows a Tailwind-styled heading. The Redux store registers RTK Query without endpoints. [Express](http://127.0.0.1:4000) listens on loopback and returns 404 because no routes exist yet. Stop each process with Ctrl+C.
+Visit [the Vite client](http://localhost:5173) or the address Vite prints. The page shows a Tailwind-styled heading. The Redux store registers RTK Query without endpoints. Stop each process with Ctrl+C.
 
-No environment file is required. To override the server port, copy `.env.example` to `server/.env` and set PORT to an integer from 1 to 65535. Keep secrets out of Git and client code.
+### Backend
 
-Checks are `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run build` and `npm test`. Build includes type checking. The smoke test covers only the Express 404 response.
+Use an existing local MongoDB replica set or start a fresh development instance with MongoDB Community and mongosh installed. Choose a new empty data directory outside the repository. Example in PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Path "$HOME/krikbuzz-data"
+mongod --dbpath "$HOME/krikbuzz-data" --replSet rs0 --bind_ip 127.0.0.1
+```
+
+In a second terminal, run `mongosh --eval 'rs.initiate()'` once for the new instance. Wait for a writable primary. Keep mongod running. A single member is for local development only.
+
+Copy `.env.example` to `server/.env`. Set MONGODB_URI for your replica set. Set JWT_SECRET to a unique random secret of at least 32 characters. Generate one privately with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Keep it out of Git, logs and screenshots. PORT defaults to 4000 and CLIENT_ORIGIN to http://localhost:5173 (exact origin without a trailing slash). Keep secrets out of Git. Run `npm run dev:server` from the root. [GET /api/health](http://127.0.0.1:4000/api/health) returns `{"status":"ok"}` when ready. Startup fails without a working transaction. A later database outage returns 503.
+
+Checks are `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run build` and `npm test`. Build includes type checking. Tests start isolated MongoDB processes and need no server/.env. The first run downloads and caches MongoDB (about 882 MB on this Windows machine). Set MONGOMS_SYSTEM_BINARY to a compatible local mongod executable to use it instead.
 
 Run `npm run format` to apply Prettier. The build writes `client/dist` and `server/dist`. Run the compiled server with `npm start -w server`. The shared workspace exports types only.
 
 ## Test accounts
 
-Not provisioned yet. Before submission, document dedicated demo fan/admin credentials or a reproducible seed procedure. Do not expose production secrets or a privileged production account; any assessor-admin account must be restricted to demo operations.
+No permanent accounts were provisioned. POST JSON with email, password and name to `/api/auth/signup` for a fan. POST email and password to `/api/auth/login`. Both return a token and a user. Use `Authorization: Bearer <token>` on protected routes. Log in again after one hour.
+
+For a local admin, first verify the target MONGODB_URI in server/.env. In ignored `server/.env.seed`, set ADMIN_EMAIL, ADMIN_NAME and ADMIN_PASSWORD to fresh values. Use a unique random password of 16–72 ASCII characters. Run `npm run seed:admin -w server` from the root and remove the temporary seed file afterward. Existing emails are never promoted or overwritten. Never commit these values.
 
 ## Project documentation
 

@@ -16,6 +16,18 @@ Codex configured npm workspaces, TypeScript, Vite/React/Tailwind, Redux Toolkit 
 - Windows, Node 22.20.0, npm 10.9.3. `npm ci --no-fund --prefer-offline` passed with zero reported vulnerabilities. `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run build` and `npm test` passed. One Supertest check for an unknown route.
 - Verified `npm run dev:client` via HTTP 200 and the transformed entry module, and `npm run dev:server` via expected HTTP 404. Both TypeScript configurations resolve the shared package. No browser interaction, feature tests or deployment. Developer review pending.
 
+## Module 2 · 23 Dec 2026 IST
+
+Codex added server configuration, Mongoose connection and transaction probe, HTTP middleware, health, shutdown, integration tests and setup docs. The previous smoke test passed before changes. Docker was unavailable. The test runner downloaded MongoDB 8.3.16 for isolated local tests. Updated the test runner to v12 after audit findings. The final install reported zero vulnerabilities.
+
+Windows, Node 22.20.0. `npm test` passed 6/6, including the real replica-set health route and standalone rejection. `npm run lint`, `npm run format:check`, `npm run typecheck` and `npm run build` passed. A separate compiled-server check verified HTTP 200 and closed listener and database after an in-process SIGTERM event. No production database, multi-node failover or OS signal delivery tested. Developer review pending.
+
+## Module 3 · 24 Dec 2026 IST
+
+Codex implemented the user model, registration and login, JWT and role middleware, admin seed command, shared response types and tests. Baseline `npm test` passed 6/6. The first seed test exposed localhost origin validation rejecting the documented configuration. Corrected the validator and restricted seed configuration to its required fields.
+
+Final `npm test` passed 12/12 on isolated local MongoDB. Supertest exercised the real auth routes. Test-only routes exercised middleware, including expired tokens, forged roles and demotion. The seed script ran against disposable accounts only. `npm run lint`, `npm run format:check`, `npm run typecheck` and `npm run build` passed. No live admin account, simulation route or deployment. Developer review pending.
+
 ## Future entry format
 
 Add actual entries after each AI-assisted development task:

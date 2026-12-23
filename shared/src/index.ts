@@ -1,1 +1,15 @@
 export type HealthResponse = { status: "ok" };
+
+export type Role = "fan" | "admin";
+
+export interface PublicUser {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: PublicUser;
+}

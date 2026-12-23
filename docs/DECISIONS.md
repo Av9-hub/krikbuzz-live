@@ -40,6 +40,14 @@ Prediction conventions are project choices where the assessment is silent.
 
 Node 22.20.0 and npm 10.9.3 verified. Use ESLint and Prettier in place of the preliminary Biome setup. Keep Vitest on the same Vite 7.3.8 version as the client via a root override because npm 10 failed while resolving Vitest peers. Revisit the override when upgrading Vite. Commit the root lockfile with the scaffold.
 
+## Module 2 readiness
+
+Reject standalone MongoDB at startup. Use a read-only transaction to avoid startup data changes. A successful probe verifies transaction support, not application write permissions, rollback behavior or production failover. Health checks use a bounded ping after startup. Local tests use a temporary single-member replica set and a standalone negative case.
+
+## Module 3 authentication
+
+Project defaults are bcrypt cost 12, one-hour HS256 access tokens, a private signing secret of at least 32 characters, and current database roles on every protected request. Public registration accepts 8 or more characters up to 72 UTF-8 bytes. Seeded admins require at least 16 characters. No refresh tokens. Recheck integration on the real admin-only simulation route when approved.
+
 ## Still pending
 
 - Over 1 has no preceding over in its innings. Test the short initialization window without slowing the stream.
@@ -61,6 +69,6 @@ Node 22.20.0 and npm 10.9.3 verified. Use ESLint and Prettier in place of the pr
 | Over settlement scaling | Transactional settlement for initial workload; if heavy, approve durable background idempotent design. |
 | Multiple instances | Redis pub/sub alone is not durable; distributed rate limit, fenced simulator ownership, gap reconciliation, tested two-instance delivery required for G1. |
 | Assessment details | Preserve provided exact public contracts; verify any additional tool names and AI-assistance/submission rules on portal. |
-| UI / implementation | Layout approved. Workspace scaffold only. No deployed features or performance evidence. |
+| UI / implementation | Layout approved. Workspace, backend foundation and authentication implemented locally. No deployed features or performance evidence. |
 
 See [feasibility](FEASIBILITY.md) for published limits and estimates. No provider selected. Clock jitter, transaction delays and admin deliveries can raise required capacity above the three-second baseline. Test actual inter-delivery gaps separately from fan-out latency.
