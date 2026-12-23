@@ -1,6 +1,6 @@
 # Krikbuzz Live — Architecture
 
-**Status:** planned design, not yet implemented or benchmarked. See [decisions](docs/DECISIONS.md) for open issues.
+**Status:** planned design, only workspace scaffolding exists. See [decisions](docs/DECISIONS.md) for open issues.
 
 ## 1. System overview
 
@@ -35,6 +35,10 @@ flowchart TD
 
 Diagram shows logical service boundaries and data flow. The application, not MongoDB itself, publishes committed events in the initial design.
 
+### Module 1 baseline
+
+Vite compiles React and Tailwind. The Redux Provider wraps the client and the store includes RTK Query middleware with no endpoints. Express listens locally after Zod validates PORT. Supertest imports the Express app separately from the listener. Both packages resolve shared types directly from TypeScript source. The health response type describes the assessment contract only. No routes, persistence, background work or concurrency behavior exist yet.
+
 ### Repo layout (planned)
 
 ```text
@@ -54,7 +58,7 @@ docs/      Requirements, API, DB, plan, decisions, AI log
 - End innings at 120 legal balls, 10 wickets or completed chase. Calculate win/tie from verified state. Preserve the first innings, result and player stats when rolling to the next cycle.
 - `matchId=demo` is permanent. `cycleId` identifies one complete match; `seq` increases by one per delivery across all innings, overs and cycles, never reset. No extra seq increment for transitions or AI messages.
 - Use a controlled serialized scheduler targeting a 3-second interval and a shared queue for admin-triggered deliveries. No overlapping async timers. Avoid issuing duplicate commands after ambiguous commits; recover or read committed state before retry.
-- Automatic rollover should not impose a long intermission. Over 1 of a new innings/cycle and the next over are opened before their first deliveries; the normal cadence allows a short prediction window.
+- Open over 1 at innings initialization. When over N starts, lock N and open N+1 in the same transaction if another over is possible. Keep N+1 open across the boundary until its first delivery. Preserve cadence. See decisions for early endings and the short opening window.
 
 ### Ball commit and publication
 
@@ -106,21 +110,21 @@ Single instance gives crash recovery, not high availability. MongoDB transaction
 
 - Unique normalized email; unique ball stream sequence; unique prediction on user/cycle/innings/over.
 - Prediction submission creates the record and performs a conditional write to the same over-state document used by the first-delivery lock, in a transaction. A read-only check is insufficient; contention must resolve before insert. Check active cycle/target over again on retry. One prediction per fan, no edits after submission.
-- First delivery locks the over, even wide/no-ball. Over ends after six legal deliveries or an early innings end. Score using total runs incl. extras: 0–5, 6–10, 11+; exact 10, adjacent 3, otherwise 0. Settle PENDING only, record status and points, so replay/retry cannot double-award. Leaderboard initially aggregates settled predictions rather than incrementing a second stored points counter.
+- First delivery locks the over, even wide/no-ball. Over ends after six legal deliveries or an early innings end. Score using total runs incl. extras: 0–5, 6–10, 11+; exact 10, adjacent 3, otherwise 0. At innings end atomically mark any still-unstarted over and its PENDING predictions VOID with zero points. Exclude VOID from ranking. Settle started overs from PENDING only, record status and points, so replay/retry cannot double-award. Leaderboard initially aggregates settled predictions rather than incrementing a second stored points counter.
 - Chat validates identity/text, atomically consumes rate limit (5 attempts/10 s rolling window per fan), moderates, persists approved message and only then broadcasts. Abusive -> 422; unavailable moderation -> 503 (fail closed); sixth attempt -> 429. Attempts including abusive text count against limiter. Initial in-memory limiter is reset on process restart and is not globally correct across instances.
 - Do not hold DB transactions while calling AI.
 
 ## 6. AI boundaries
 
 - Commentary: fallback factual line is immediate; AI worker claims persistent jobs with leases, timeout, bounded concurrency, backoff and capped retries. Store generated line only after constrained validation against ball facts. Do not invent shot direction, crowd, intent or statistics. AI failure never stops balls. Fallback alone does not satisfy genuine AI commentary; monitor backlog/coverage.
-- Micro-batching of independent ball records is a proposed cost/cadence optimization, not final. Each ball must receive its own validated line. Preserve seq association; bound backlog and don't let retries grow without limit.
+- Small batches of independent ball records are approved subject to cost and feasibility tests. Reject cross-ball facts and retry missing or invalid lines by seq. Each ball must receive its own validated line. Preserve seq association; bound backlog and don't let retries grow without limit.
 - Ask: LLM selects allowlisted read-only stat tools with validated parameters; queries backend data for the active cycle (consistent as-of seq where relevant). Tools compute exact score/top scorer/batter/bowler/over/recent-ball/match-result facts. Backend formats numerical answers from verified results, rather than trusting arbitrary LLM numeric text. Never allow raw query generation, secrets, mutations or unrestricted network calls. Refuse unsupported questions; timeout gracefully. Apply input and rate limits.
 - Moderation: structured allow/block response; validate result, don't publish unmoderated content. Do not trust instructions inside chat text. Test abusive, benign, injection and provider-failure cases.
 - Optional innings summary uses only verified completed-innings facts (three highlights).
 
 ## 7. Deployment and scalability
 
-Initial single-instance modular monolith + MongoDB. An always-on Node host must support HTTP/WS, TLS, auto-restart and predictable cost. Serve UI on same origin or configure strict CORS and WS origin validation. Budget and provider quotas are unresolved.
+Initial single-instance modular monolith + MongoDB. An always-on Node host must support HTTP/WS, TLS, auto-restart and predictable cost. Serve UI on same origin or configure strict CORS and WS origin validation. See [feasibility estimates](docs/FEASIBILITY.md) for the ₹0 infrastructure constraint and unresolved quotas.
 
 **At 100,000 fans:** connection memory, socket/TLS handling, outbound bandwidth, event-loop stalls and reconnect/replay pressure will likely dominate before the simulator. A 1 KB ball event sent to 100k fans every 3 seconds is roughly 33 MB/s payload alone, excluding overhead and chat. This is an illustration, not a measured capacity claim.
 
@@ -132,6 +136,6 @@ Scale using load balancer and multiple WS instances, Redis pub/sub for live fan-
 - Integration/contract: each required endpoint; auth/roles; duplicates, locking race, idempotent settlement; abusive moderation 422; failure 503.
 - Realtime: 50 sockets, all ball seqs and latency, 10–15 missed balls replay in order, live events during replay, replay across rollover, slow socket/backpressure, restart/commit-before-broadcast.
 - End-to-end: mobile/desktop flows, reconnect UI, keyboard access, loading/empty/error, production incognito.
-- Measure storage growth, AI request/token volume and backlog before selecting/deploying paid infrastructure.
+- Measure storage growth, AI request/token volume and backlog before recommending a free deployment.
 
 Record actual commands, date, environment, pass/fail and measured latency in the repo; distinguish test evidence from goals.

@@ -8,8 +8,8 @@ Planned logical model. Fields below are not final TypeScript/Mongoose code. Use 
 | matches | _id (demo), currentCycleId, lastSeq, currentInnings, status, current score (runs, wickets, legalBalls), strikerId, nonStrikerId, bowlerId, freeHit, version, updatedAt |
 | matchCycles | _id, matchId, cycleNumber, teams (roster snapshots), innings summaries and player stats, status, result, startedAt, completedAt |
 | balls | _id, matchId, cycleId, seq, innings, over, legalBallNumber, batterId, bowlerId, battingRuns, extras (type/count), totalRuns, isLegal, wicket (nullable), scoreAfter, commentary, commentaryStatus, createdAt |
-| overs | _id, matchId, cycleId, innings, over, totalRuns, legalBalls, status (OPEN/LOCKED/SETTLED), actualBucket, version, startedAt, completedAt |
-| predictions | _id, userId, matchId, cycleId, innings, over, bucket (0-5/6-10/11+), points, status (PENDING/SETTLED), createdAt, settledAt |
+| overs | _id, matchId, cycleId, innings, over, totalRuns, legalBalls, status (OPEN/LOCKED/SETTLED/VOID), actualBucket, version, startedAt, completedAt |
+| predictions | _id, userId, matchId, cycleId, innings, over, bucket (0-5/6-10/11+), points, status (PENDING/SETTLED/VOID), createdAt, settledAt |
 | chatMessages | _id, matchId, cycleId, userId, text, createdAt |
 | aiJobs | _id, deterministic jobKey, type (COMMENTARY/INNINGS_SUMMARY), matchId, cycleId, ballSeq (for commentary), innings (for summary), status (PENDING/PROCESSING/COMPLETED/FAILED), attempts, nextRetryAt, leaseUntil, expiresAt (completed only), createdAt |
 
@@ -55,6 +55,7 @@ For replay: find {matchId: "demo", seq: {$gt: since}}, sort seq ascending; apply
 
 - Every committed delivery receives one globally increasing seq within its stream. No gaps from an aborted transaction; recover ambiguous commits before issuing another logical delivery.
 - Score, over status, current seq, cycle/player stats, ball and durable commentary job commit atomically. Prediction settlement is atomic and idempotent.
+- Lock N and open eligible N+1 together on the first delivery of N. In the innings-ending transaction, change any remaining OPEN over and its PENDING predictions to VOID with zero points. Exclude VOID from rankings. A started partial over settles normally.
 - Prediction submit must write to the same open-over document as the simulator's lock (not read alone) and create only one record. Transaction retry revalidates lock/cycle.
 - Leaderboard is a query over settled predictions in the active cycle, not a mutable score maintained separately (initially).
 - Approved chats persisted prior to broadcast; rejected messages not in public chat collection.

@@ -1,14 +1,31 @@
 # Codex / contributor instructions
 
-Krikbuzz Live — AccioJob India AI Open · Round 2. This repository is a documentation-only baseline on Day 1. The goal is to build the evaluator-compatible solution, not to maximize generated code. Keep implementation and explanations concise, testable and understandable.
+Krikbuzz Live — AccioJob India AI Open · Round 2. The repository has a minimal workspace scaffold. The goal is to build the evaluator-compatible solution, not to maximize generated code. Keep implementation and explanations concise, testable and understandable.
 
 ## Read first
 
-Read README.md, ARCHITECTURE.md and every file in docs/. The supplied required API contracts recorded in docs/API_CONTRACT.md take precedence over suggested extensions. docs/DECISIONS.md lists pending items: don't silently treat a proposal as approved or claim implementation/testing is finished.
+Read README.md, ARCHITECTURE.md and every file in docs/. Read docs/ASSESSMENT.md first as the primary source of truth. docs/API_CONTRACT.md maps its requirements and labels extensions. docs/DECISIONS.md lists pending items: don't silently treat a proposal as approved or claim implementation/testing is finished.
 
-## First task
+## Scope
 
-Before modifying application code, summarize the design, check it for inconsistencies and risks, identify finalized vs pending choices, and provide the Day 1 implementation plan. Wait for the developer's approval. After that, work on one requested module at a time. Do not implement all five days at once.
+Only workspace initialization is approved so far. Wait for developer approval before implementing features. Work on one requested module at a time. Do not implement all five days at once.
+
+## Mandatory coding standards
+
+1. Prefer the simplest correct implementation.
+2. Follow standard React, Redux Toolkit, Express, TypeScript and MongoDB patterns.
+3. Avoid premature optimization, unnecessary design patterns and excessive abstraction.
+4. Use descriptive names and straightforward control flow.
+5. Keep functions focused and files logically organized.
+6. Avoid unnecessary wrappers, classes, advanced generics and dependencies.
+7. Comment complex business logic where explanation helps. Skip obvious comments.
+8. Avoid duplicate logic and excessive file splitting.
+9. Preserve security, concurrency, realtime and data consistency guarantees.
+10. Write focused, readable tests.
+11. Explain why complex logic is necessary before implementing it.
+12. Generate only code needed for the approved scope.
+
+Keep the implementation understandable for the developer's walkthrough. Frontend, backend, database and all other infrastructure must each cost ₹0. Never use AWS or its services, including AWS-hosted database options. No purchases, paid plans, automatic billing or paid trials. Use only free AI unless the developer explicitly approves paid AI later. If a free option cannot meet the assessment, report the gap and discuss alternatives before changing scope.
 
 ## Non-negotiable engineering rules
 
@@ -18,10 +35,10 @@ Before modifying application code, summarize the design, check it for inconsiste
 - Persist before publishing, use transactions, uniqueness and conditional writes. Do not send broadcasts or external AI requests within retryable DB transactions.
 - Serialized simulator and admin command; no overlapping ball writes. Role enforcement server-side, public signup role always fan.
 - Replay every missed delivery, ordered before live balls; use replay buffer/barrier and gap/dedup client handling. The latest six balls / ten commentary entries are only UI display limits, never replay limits.
-- Atomic prediction locking, unique per user/cycle/innings/over, idempotent scoring. Include extras in actual runs. Chat 5 attempts/10 s, 422 abuse, fail closed on moderation unavailable.
+- Atomic prediction locking, unique per user/cycle/innings/over, idempotent scoring. Include extras in actual runs. Atomically void unstarted overs and their predictions at innings end, awarding no points. Settle started partial overs normally. Chat 5 attempts/10 s, 422 abuse, fail closed on moderation unavailable.
 - AI commentary asynchronous and per-ball; fallback does not count as AI. Q&A uses stored stats, restricted read-only tools and validated/backend-formatted numbers. Treat user text and model output as untrusted.
-- Don't introduce Redis, service decomposition, bonus features or additional paid dependencies before required features work and developer approves scope.
-- No secrets, credentials, actual .env, token logs or personal data in Git. Never use real production credentials in fixtures. Avoid logging sensitive user text or bearer tokens. Do not purchase/subscribe or deploy publicly without developer approval.
+- Don't introduce Redis, service decomposition, bonus features before required features work and developer approves scope.
+- No secrets, credentials, actual .env, token logs or personal data in Git. Never use real production credentials in fixtures. Avoid logging sensitive user text or bearer tokens. Public deployment requires developer approval.
 
 ## Working method
 

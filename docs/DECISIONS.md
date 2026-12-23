@@ -21,33 +21,46 @@ Planning baseline, 22 December 2026. "Baseline" means the discussed implementati
 | Auth via JWT + bcrypt; signup always fan | Simple bearer contract with server-side roles |
 | Chat rolling 5 attempts / 10 s, fail-closed moderation | Bound spam/provider usage and avoid publishing unsafe content; initial limiter resets on restart |
 | Persistent async AI work + verified read-only stats | Preserve live cadence and ground numerical answers |
-| ₹1,000 maximum budget | Spend ₹500–₹1,000 only if necessary; no purchase without approval |
+| ₹0 each for frontend, backend, DB and all infrastructure | No AWS, purchases, paid plans or automatic billing. Free AI only unless explicitly approved later |
 | Five-day incremental commits | Genuine daily development evidence; Dec 22–26, final verification Dec 27 |
 
-## Proposed conventions needing implementation confirmation
+## Approved 23 December 2026
+
+[ASSESSMENT.md](ASSESSMENT.md) governs evaluation. The existing stack and modular monolith stand. Use fictional teams and players in one mobile-first match centre. Try small commentary batches subject to measured quality, cost and throughput. Every delivery still needs its own AI line grounded only in that ball.
+
+Prediction conventions are project choices where the assessment is silent.
 
 - One-based innings/over identifiers; integer legal-ball count and cricket-style overs display.
-- First delivery locks prediction including illegal delivery; open next over immediately at previous over completion. With 3-second cadence the UX has a short window; warn users and verify it is usable without pausing mandatory cadence.
-- Early final/partial over prediction settlement based on actual runs (recommended, not explicitly defined in brief).
+- Open N+1 when N starts, through the entire preceding over and boundary. Lock on the first delivery, even if illegal. One submission, no edits. Include extras. Score 10 exact, 3 adjacent in either direction, 0 otherwise. Rank by current cycle.
+- Early final/partial over prediction settlement based on actual runs for any over that started.
+
+- At innings end void unstarted overs and their predictions atomically. Award zero points and exclude them from rankings. Test a chase ending on the first ball and a last-wicket finish.
+
+## Module 1 tooling
+
+Node 22.20.0 and npm 10.9.3 verified. Use ESLint and Prettier in place of the preliminary Biome setup. Keep Vitest on the same Vite 7.3.8 version as the client via a root override because npm 10 failed while resolving Vitest peers. Revisit the override when upgrading Vite. Commit the root lockfile with the scaffold.
+
+## Still pending
+
+- Over 1 has no preceding over in its innings. Test the short initialization window without slowing the stream.
 - One immediate delivery on admin simulate using shared serialized service.
 - Guest read-only; authenticated fan/admin predictions, chat, Ask. Check if additional evaluator instructions specify different access.
 - API response fields/status codes beyond the supplied contract, cycleId optional client assertion, supporting API paths, event shapes.
-- Team/player roster (real-team simulation vs fictional) still open; clearly label simulation.
 - Completed commentary job TTL 24 hours; retain all ball records.
-- Ball stats payload format and exact frontend screen layout still open.
+- Ball stats payload format and detailed screen controls still open.
 
 ## Critical unresolved risks
 
 | Risk | Resolution required |
 | --- | --- |
 | Always-on deployment | Verify actual provider, WS support, non-sleeping plan, auto-restart, budget through Jan 31. Target deployment by Day 5; smoke deploy earlier. |
-| AI provider cost/throughput | 28,800 deliveries/day; ~1.15M in 40 days. Benchmark real token/requests cost, quotas and throughput; consider short micro-batches (one validated line per ball). Do not promise free quota or count fallback text as AI. |
-| Database size | Measure actual BSON/compressed storage and indexes with representative samples; ball history cannot be truncated to stay free. Verify affordable compatible replica set. |
+| AI provider cost/throughput | 28,800 deliveries/day; ~1.15M in 40 days. Benchmark real token/requests cost, quotas and throughput; test approved small batches (one validated line per ball). Do not promise free quota or count fallback text as AI. |
+| Database size | Measure actual BSON/compressed storage and indexes with representative samples; ball history cannot be truncated to stay free. Verify free non-AWS replica set. |
 | Strict cadence and latency | Three-second scheduler and one-second fanout are design targets. Validate real deployment under 50-client test; avoid blocking DB/AI work. Outages pause simulation, as documented. |
 | Initial first-load/history | Ensure explicit since=0 returns all history; UI snapshot uses lastSeq and bounded recent feed, not massive initial render. Test large replay and backpressure. |
 | Over settlement scaling | Transactional settlement for initial workload; if heavy, approve durable background idempotent design. |
 | Multiple instances | Redis pub/sub alone is not durable; distributed rate limit, fenced simulator ownership, gap reconciliation, tested two-instance delivery required for G1. |
 | Assessment details | Preserve provided exact public contracts; verify any additional tool names and AI-assistance/submission rules on portal. |
-| UI / implementation | UI/UX stage not yet finalized. No application code, tests, credentials, public deployment or actual performance evidence in this package. |
+| UI / implementation | Layout approved. Workspace scaffold only. No deployed features or performance evidence. |
 
-No current vendor prices, free-tier promises or provider commitments are verified in these documents.
+See [feasibility](FEASIBILITY.md) for published limits and estimates. No provider selected. Clock jitter, transaction delays and admin deliveries can raise required capacity above the three-second baseline. Test actual inter-delivery gaps separately from fan-out latency.

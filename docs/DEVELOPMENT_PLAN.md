@@ -2,12 +2,23 @@
 
 **22–26 December 2026**, IST. Final verification/submission on 27 December before 11:59 PM IST. All listed commits are suggested future messages, not completed activity. Commit real, reviewed work on each day; never backdate, fabricate commits or claim tests not run.
 
+## Approved workspace initialization · 23 December
+
+The dates below are the original targets. Module 1 verified locally. Await developer review before Module 2. Reassess remaining time after each module.
+
+1. Check installed Node/npm versions and compatibility, then pin versions and configure private npm workspaces for client, server and shared.
+2. Set up minimal React/Vite and Express TypeScript entry points and shared type exports. Add only foundation dependencies and one lockfile. Check ignore rules and placeholder configuration.
+3. Add root lint, format check, typecheck, build and Vitest scripts. Verify a clean install, workspace imports, local startup and a focused smoke test. Record results and stop for review.
+
+Health, auth, DB connections, simulator, product UI and deployment need separate approval.
+
 ## Day 1 — Dec 22: Design and working foundation
 
 - [ ] Review the current documentation and commit it.
-- [ ] Decide simple mobile UI layout and user flow.
-- [ ] Check database transaction support / storage capacity, AI cost and hosting feasibility early.
-- [ ] Initialize npm workspaces, React/Vite/TypeScript/client and Express/TypeScript/server + shared DTOs; lint, format, test scripts.
+- [x] Select one mobile-first match centre.
+- [x] Review published capacity and costs. See [remaining validation](FEASIBILITY.md).
+- [ ] Verify transaction support, actual usage and provider eligibility.
+- [x] Initialize npm workspaces, React/Vite/TypeScript/client and Express/TypeScript/server + shared DTOs; lint, format, test scripts.
 - [ ] Config validation, database connection, unique user index, /api/health.
 - [ ] Signup/login, hash password, JWT bearer middleware, server-side roles and test/demo seed strategy.
 - [ ] Unit/integration tests for health and auth; document exact working setup.
@@ -37,11 +48,11 @@ Exit: persistent demo generates correct balls continuously; evaluator-style sock
 
 ## Day 3 — Dec 24: Predictions, chat and leaderboard
 
-- [ ] Transactional over lock and duplicate protection.
+- [ ] Transactional over lock and duplicate protection. Test voiding unstarted overs, including submission races and retry.
 - [ ] Idempotent settlement, live leaderboard data and UI.
 - [ ] Persistent realtime chat; sliding window limiter; AI moderation with fail-closed behavior.
 - [ ] Test concurrent submission vs lock, duplicate, settlement retry, chat abuse/429, provider failure.
-- [ ] Verify initial production host/DB is viable; smoke deploy early if feasible.
+- [ ] Verify initial production host/DB is viable; smoke deploy only after approval.
 
 Suggested commits:
 - `feat: add atomic prediction locking and scoring`
@@ -55,7 +66,7 @@ Exit: fair prediction competition; only approved chat publishes, contract tests 
 - [ ] Grounded Q&A tools and deterministic numerical answer formatting; refusal and injection tests.
 - [ ] Ensure ball processing remains fast despite slow/failing AI.
 - [ ] UI polish, mobile layout, keyboard/screen-reader basics, empty/loading/error/reconnecting states.
-- [ ] Optional innings summary (three grounded highlights) only if mandatory work is sound.
+- [ ] With separate approval, optional innings summary (three grounded highlights) only if mandatory work is sound.
 - [ ] Measure AI throughput/coverage and storage growth.
 
 Suggested commits:
@@ -72,7 +83,7 @@ Exit: real provider integration demonstrated; live match unaffected by provider 
 - [ ] Validate prediction locking, roles, safe errors, secrets, rate limits and AI quality.
 - [ ] Configure always-on service, auto-restart, durable database, TLS/WS, health monitoring; verify costs through Jan 31.
 - [ ] Document setup, env example, status, test accounts, architecture trade-offs, actual AI usage and observed results.
-- [ ] Optional Redis scale-out or bonuses only after mandatory requirements are verified end-to-end.
+- [ ] With separate approval, optional Redis scale-out or bonuses only after mandatory requirements are verified end-to-end.
 
 Suggested commits:
 - `test: verify contract concurrency and websocket load`

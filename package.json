@@ -1,0 +1,37 @@
+{
+  "name": "krikbuzz-live",
+  "private": true,
+  "workspaces": [
+    "client",
+    "server",
+    "shared"
+  ],
+  "packageManager": "npm@10.9.3",
+  "overrides": {
+    "vitest": {
+      "vite": "7.3.8"
+    }
+  },
+  "engines": {
+    "node": ">=22.20.0 <23"
+  },
+  "scripts": {
+    "dev:client": "npm run dev -w client",
+    "dev:server": "npm run dev -w server",
+    "lint": "eslint client server shared --max-warnings 0",
+    "format:check": "prettier --check client server shared *.json *.mjs",
+    "format": "prettier --write client server shared *.json *.mjs",
+    "typecheck": "npm run typecheck --workspaces",
+    "build": "npm run typecheck && npm run build --workspaces --if-present",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@types/node": "^22.18.0",
+    "eslint": "^10.0.0",
+    "prettier": "^3.6.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.47.0",
+    "vitest": "^4.1.12"
+  }
+}
