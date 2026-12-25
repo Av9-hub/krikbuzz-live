@@ -8,9 +8,9 @@ import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server-core";
 import request from "supertest";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { createApp } from "./app.js";
+import { createApp } from "../../app.js";
 import { authenticate, requireRole } from "./authorization.js";
-import { connectDatabase } from "./database.js";
+import { connectDatabase } from "../../database.js";
 import { User } from "./user.js";
 
 const secret = randomBytes(32).toString("hex");

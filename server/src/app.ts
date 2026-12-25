@@ -1,9 +1,11 @@
-import { authRouter } from "./auth.js";
+import { authRouter } from "./features/auth/auth.routes.js";
 import cors from "cors";
 import express, { type ErrorRequestHandler } from "express";
 import helmet from "helmet";
 import type { HealthResponse } from "@krikbuzz/shared";
 import { databaseReady } from "./database.js";
+import { matchRouter } from "./features/matches/matches.routes.js";
+import { createSimulator } from "./features/matches/simulator.js";
 
 const handleError: ErrorRequestHandler = (error: unknown, _req, res, next) => {
   if (res.headersSent) return next(error);
@@ -24,13 +26,18 @@ const handleError: ErrorRequestHandler = (error: unknown, _req, res, next) => {
   }
 };
 
-export function createApp(clientOrigin: string, jwtSecret: string) {
+export function createApp(
+  clientOrigin: string,
+  jwtSecret: string,
+  simulator = createSimulator(),
+) {
   const app = express();
   app.use(helmet()); //middleware | when we send response to browser,it includes HTTP headers. Helmet configures these headers to reduce common security risks.
   app.use(cors({ origin: [clientOrigin] }));
   app.use(express.json({ limit: "16kb" })); //parses incoming paylaod data from json to js object and limit the size of incoming request body to 16kb || default 100kb
 
   app.use("/api/auth", authRouter(jwtSecret));
+  app.use("/api/matches", matchRouter(jwtSecret, simulator));
 
   app.get("/api/health", async (_req, res) => {
     res.set("Cache-Control", "no-store");

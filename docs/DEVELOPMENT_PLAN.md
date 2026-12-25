@@ -4,13 +4,13 @@
 
 ## Approved workspace initialization · 23 December
 
-The dates below are the original targets. Modules 1–4 implemented locally. Await developer review before further work. Reassess remaining time after each module.
+The dates below are the original targets. Modules 1–5 implemented locally. Await developer review before further work. Reassess remaining time after each module.
 
 1. Check installed Node/npm versions and compatibility, then pin versions and configure private npm workspaces for client, server and shared.
 2. Set up minimal React/Vite and Express TypeScript entry points and shared type exports. Add only foundation dependencies and one lockfile. Check ignore rules and placeholder configuration.
 3. Add root lint, format check, typecheck, build and Vitest scripts. Verify a clean install, workspace imports, local startup and a focused smoke test. Record results and stop for review.
 
-Simulator, product UI and deployment need separate approval.
+Product UI and deployment need separate approval.
 
 ## Day 1 — Dec 22: Design and working foundation
 
@@ -33,10 +33,11 @@ Exit: docs committed; runnable local foundation with proven health/auth behavior
 
 ## Day 2 — Dec 23: Cricket engine, simulator, realtime
 
-- [ ] Match/cycle/ball/over model, required indexes and fixtures.
+- [x] Match/cycle/ball/over model, required indexes and fixtures.
 - [x] Pure cricket engine, legal balls and stats, innings and cycle rollover.
-- [ ] Serialized simulator, transactional persistence, resume after restart, admin simulate endpoint.
-- [ ] Matches and complete balls-since APIs, native WebSocket hub with replay barrier and heartbeat.
+- [x] Serialized simulator, transactional persistence, resume after restart, admin simulate endpoint.
+- [x] Matches and complete balls-since APIs.
+- [ ] Native WebSocket hub with replay barrier and heartbeat.
 - [ ] Scoreboard + bounded recent delivery feed; coherent initial snapshot and reconnect.
 - [ ] Tests for legal/illegal delivery, score/run rate, rollover, replay overlap, restart, and 50 local sockets.
 

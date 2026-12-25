@@ -1,5 +1,5 @@
-type Runs = 0 | 1 | 2 | 3 | 4 | 6;
-export type Delivery = Runs | "wide" | "wicket" | { noBall: Runs };
+import type { Delivery, MatchResult, Score } from "@krikbuzz/shared";
+export type { Delivery } from "@krikbuzz/shared";
 
 const teams = [
   {
@@ -83,7 +83,7 @@ export function createMatch(): Match {
   };
 }
 
-export function scorecard({ runs, wickets, legalBalls }: Innings) {
+export function scorecard({ runs, wickets, legalBalls }: Innings): Score {
   return {
     runs,
     wickets,
@@ -97,7 +97,7 @@ function swapEnds(innings: Innings) {
   [innings.striker, innings.nonStriker] = [innings.nonStriker, innings.striker];
 }
 
-function result(first: Innings, second: Innings) {
+function result(first: Innings, second: Innings): MatchResult {
   if (second.runs > first.runs)
     return { winner: second.team, byWickets: 10 - second.wickets };
   if (first.runs > second.runs)
@@ -145,10 +145,11 @@ export function applyDelivery(match: Match, delivery: Delivery) {
   }
 
   const seq = match.seq + 1;
+  const inningsNumber: 1 | 2 = match.firstInnings ? 2 : 1;
   const ball = {
     cycleId: match.cycleId,
     seq,
-    innings: match.firstInnings ? 2 : 1,
+    innings: inningsNumber,
     over,
     batter: batter.name,
     bowler: bowler.name,

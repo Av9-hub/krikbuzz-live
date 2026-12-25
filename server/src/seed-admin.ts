@@ -1,7 +1,8 @@
 import mongoose from "mongoose";
 import { configSchema } from "./config.js";
 import { connectDatabase } from "./database.js";
-import { createUser, registration, User } from "./user.js";
+import { createUser, registration } from "./features/auth/auth.service.js";
+import { User } from "./features/auth/user.js";
 
 async function seed() {
   const uri = configSchema.shape.MONGODB_URI.parse(process.env.MONGODB_URI);

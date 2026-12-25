@@ -13,3 +13,5 @@ export interface AuthResponse {
   token: string;
   user: PublicUser;
 }
+
+export type * from "./matches.js";

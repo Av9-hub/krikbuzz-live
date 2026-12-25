@@ -1,9 +1,13 @@
-import { User } from "./user.js";
+import { User } from "./features/auth/user.js";
 import { once } from "node:events";
 import mongoose from "mongoose";
 import { createApp } from "./app.js";
 import { configSchema } from "./config.js";
 import { connectDatabase } from "./database.js";
+import {
+  createSimulator,
+  initializeDemo,
+} from "./features/matches/simulator.js";
 
 async function start() {
   const config = configSchema.safeParse(process.env);
@@ -17,19 +21,25 @@ async function start() {
   const { PORT, CLIENT_ORIGIN, MONGODB_URI } = config.data;
   await connectDatabase(MONGODB_URI);
   await User.init();
-  const server = createApp(CLIENT_ORIGIN, config.data.JWT_SECRET).listen(
-    PORT,
-    "127.0.0.1",
-  );
+  await initializeDemo();
+  const simulator = createSimulator();
+  const server = createApp(
+    CLIENT_ORIGIN,
+    config.data.JWT_SECRET,
+    simulator,
+  ).listen(PORT, "127.0.0.1");
   await once(server, "listening");
+  const stop = simulator.start();
   console.log(`Listening on http://127.0.0.1:${PORT}`);
 
   function shutdown() {
     if (!server.listening) return;
+    stop();
     const deadline = setTimeout(() => server.closeAllConnections(), 10000);
     deadline.unref();
     server.close(async () => {
       clearTimeout(deadline);
+      await simulator.drain();
       await mongoose.disconnect().catch(() => {
         console.error("Database shutdown failed.");
         process.exitCode = 1;

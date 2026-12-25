@@ -32,6 +32,20 @@ Final `npm test` passed 12/12 on isolated local MongoDB. Supertest exercised the
 
 Codex added the deterministic T20 engine, separate outcome generator, seven unit tests and documentation. Windows, Node 22.20.0. Baseline `npm test` passed 11/12 in the sandbox (tsx failed on Windows user lookup during admin seeding), then 12/12 outside it. Final `npm test` passed 19/19 outside the sandbox. `npm run lint`, `npm run format:check`, `npm run typecheck` and `npm run build` passed. Tests cover extras, free hits, rotation, player stats, innings limits, chase, tie and sequence continuity. No persistence, scheduling or live integration tested for cricket. Developer review pending.
 
+## Module 5 · 26 Dec 2026 IST
+
+Codex added match models, transactions, the shared simulator queue, server lifecycle wiring, HTTP routes, seven replica-set tests and documentation. Windows, Node 22.20.0. Baseline `npm test` passed 19/19. Final `npm test` passed 26/26, including rollback on duplicate seq, concurrent admin requests, authorization, rollover, recovery and 260-ball replay. Full tests and build ran outside the sandbox. `npm run lint`, `npm run typecheck` and `npm run build` passed. `npm run format:check` passed after reformatting matches.ts.
+
+The compiled restart smoke script initially could not resolve the test database package from the root. Running from server/ against a disposable replica set showed sequences 1 and 2 after 6.5 seconds, then lastSeq 2 on process restart and history 1, 2, 3 after another 3.5 seconds. No load, failover or deployment claims. Developer review pending.
+
+## Architecture review · 26 Dec 2026 IST
+
+Codex reviewed the existing server, client and shared workspace and added feature-based modular monolith guidance to AGENTS.md. Identified opportunities to share match contracts and replay queries and group related code as features evolve. Documentation only. No runtime changes or application tests in this review.
+
+## Feature organization · 26 Dec 2026 IST
+
+Codex grouped server code and tests by feature, extracted auth services and match queries, shared HTTP types and updated documentation. Added a Supertest comparison of admin simulation, replay and the match list. Windows, Node 22.20.0. Baseline `npm test` passed 26/26 and final `npm test` passed 27/27. Tests and build ran outside the sandbox. `npm run build`, `npm run lint` and `npm run typecheck` passed. `npm run format:check` passed after formatting the server entry point. No new product features or deployment. Developer review pending.
+
 ## Future entry format
 
 Add actual entries after each AI-assisted development task:

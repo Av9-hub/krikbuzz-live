@@ -1,14 +1,14 @@
 # Database design (MongoDB)
 
-The users collection and unique email index are implemented. Other collections remain planned. Fields below are not final TypeScript/Mongoose code. Use normalized lowercase email, UTC timestamps, ObjectIds for internal entities or consistent strings in DTOs; `demo` is the stable public match ID. Store integer runs and counts. Validate all invariants on the server. Transactions require a MongoDB replica set.
+Users, matches, matchCycles, balls and overs are implemented. Other collections remain planned. Transactions require a replica set. Only the engine supplies nested snapshots stored as Mongoose Mixed fields.
 
 | Collection | Key data |
 | --- | --- |
 | users | _id, email, name, passwordHash, role (fan/admin), createdAt, updatedAt |
-| matches | _id (demo), currentCycleId, lastSeq, currentInnings, status, current score (runs, wickets, legalBalls), strikerId, nonStrikerId, bowlerId, freeHit, version, updatedAt |
-| matchCycles | _id, matchId, cycleNumber, teams (roster snapshots), innings summaries and player stats, status, result, startedAt, completedAt |
-| balls | _id, matchId, cycleId, seq, innings, over, legalBallNumber, batterId, bowlerId, battingRuns, extras (type/count), totalRuns, isLegal, wicket (nullable), scoreAfter, commentary, commentaryStatus, createdAt |
-| overs | _id, matchId, cycleId, innings, over, totalRuns, legalBalls, status (OPEN/LOCKED/SETTLED/VOID), actualBucket, version, startedAt, completedAt |
+| matches | _id (demo), state (cycleId, seq, firstInnings, current, target), timestamps |
+| matchCycles | matchId, cycleId, first and second innings including player stats, status, result, timestamps |
+| balls | matchId, cycleId, seq, innings, over, batter, bowler, delivery, battingRuns, extras, totalRuns, isLegal, scoreAfter, inningsEnded, result, createdAt |
+| overs | matchId, cycleId, innings, over, totalRuns, legalBalls, status (OPEN/LOCKED/SETTLED/VOID), timestamps |
 | predictions | _id, userId, matchId, cycleId, innings, over, bucket (0-5/6-10/11+), points, status (PENDING/SETTLED/VOID), createdAt, settledAt |
 | chatMessages | _id, matchId, cycleId, userId, text, createdAt |
 | aiJobs | _id, deterministic jobKey, type (COMMENTARY/INNINGS_SUMMARY), matchId, cycleId, ballSeq (for commentary), innings (for summary), status (PENDING/PROCESSING/COMPLETED/FAILED), attempts, nextRetryAt, leaseUntil, expiresAt (completed only), createdAt |
@@ -34,10 +34,10 @@ erDiagram
 | Collection | Fields in order | Constraint / query |
 | --- | --- | --- |
 | users | email | UNIQUE, lookup |
-| matchCycles | matchId, cycleNumber | UNIQUE |
+| matchCycles | matchId, cycleId | UNIQUE |
 | balls | matchId, seq | UNIQUE; ascending replay and high-water retrieval |
-| balls | cycleId, innings, over, seq | Over history |
-| overs | cycleId, innings, over | UNIQUE; lock coordination |
+| balls | matchId, cycleId, innings, over, seq | Over history |
+| overs | matchId, cycleId, innings, over | UNIQUE; lock coordination |
 | predictions | userId, cycleId, innings, over | UNIQUE |
 | predictions | cycleId, innings, over, status | Settlement |
 | predictions | cycleId, status, userId | Leaderboard aggregation |

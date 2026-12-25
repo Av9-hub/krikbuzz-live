@@ -1,6 +1,6 @@
 # Krikbuzz Live — Architecture
 
-**Status:** Workspace, backend foundation, authentication and in-memory cricket rules implemented locally. See [decisions](docs/DECISIONS.md) for open issues.
+**Status:** Modules 1–5 through transactional simulation and HTTP replay implemented locally. WebSockets, predictions, chat and AI remain planned. See [decisions](docs/DECISIONS.md) for open issues.
 
 ## 1. System overview
 
@@ -39,23 +39,27 @@ Diagram shows logical service boundaries and data flow. The application, not Mon
 
 Vite compiles React and Tailwind. The Redux Provider wraps the client and the store includes RTK Query middleware with no endpoints. Zod validates the MongoDB URI format, port and client origin. Mongoose connects and checks for a writable replica-set primary. A read inside a transaction verifies support without writing a document. Only then does Express listen on loopback.
 
-Helmet, exact-origin CORS and a 16 KiB JSON limit precede the public health route. The route pings MongoDB and returns the shared health response or 503. Unknown routes and request errors return safe JSON. SIGINT and SIGTERM stop new HTTP connections, allow up to ten seconds for requests to finish, then disconnect Mongoose. The User model is the only domain model. No background jobs run yet.
+Helmet, exact-origin CORS and a 16 KiB JSON limit precede the public health route. The route pings MongoDB and returns the shared health response or 503. Unknown routes and request errors return safe JSON. SIGINT and SIGTERM stop the timer and new connections, allow up to ten seconds for HTTP requests, then drain queued deliveries before disconnecting Mongoose.
 
 Startup waits for the unique normalized email index. Signup validates and hashes the password before inserting a fan. A single insert plus the unique index resolves duplicate races. Login selects the normally hidden password hash for bcrypt comparison. Both routes explicitly return only safe user fields and a signed token containing the user ID and timestamps. The bearer middleware validates signature and expiration, then reloads the current user. Role middleware checks the database role, so deletion and demotion affect subsequent requests. Admin creation is a separate insert-only command. Protected application routes are pending.
 
-### Repo layout (planned)
+### Current module boundaries
 
 ```text
-client/    React UI, RTK Query, Redux, WebSocket middleware
-server/    Express routes, domains, repositories, simulator, AI worker
-shared/    Shared DTOs, validation/types where appropriate
-tests/     Contract and WebSocket load harness
-docs/      Requirements, API, DB, plan, decisions, AI log
+client/src/                   React entry point and Redux store with RTK Query
+server/src/                   Express setup, database connection, config and commands
+server/src/features/auth/     Routes, credential service, user model and authorization
+server/src/features/cricket/  Pure scoring and separate delivery generator
+server/src/features/matches/  Routes, read queries, models and transactional simulator
+shared/src/                   Public health, auth and match types
+docs/                         Requirements, API, DB, plan, decisions and AI log
 ```
+
+Tests live beside their feature. Match routes use auth middleware and delegate reads to `matches.queries.ts`. The HTTP layer streams JSON while the query module owns the ordered cursor. All simulator writes share one transaction boundary. Cricket depends only on type declarations from the shared workspace.
 
 ## 2. Cricket engine and simulator
 
-Module 4 lives in `server/src/cricket.ts`. Start with `createMatch()`. Pass an explicit outcome or one from `delivery.ts` into `applyDelivery(match, delivery)`. It copies the active innings and returns the scored `ball`, next `state` and optional `completed` cycle. The ball keeps the original innings, over and players even when the next state starts a chase or a fresh cycle. The caller must retain completed cycles for history. These are internal types. Public payloads remain open.
+Module 4 lives in `server/src/features/cricket/cricket.ts`. Start with `createMatch()`. Pass an explicit outcome or one from `delivery.ts` into `applyDelivery(match, delivery)`. It copies the active innings and returns the scored `ball`, next `state` and optional `completed` cycle. The ball keeps the original innings, over and players even when the next state starts a chase or a fresh cycle. The simulator retains completed cycles. Engine state stays private to the server.
 
 The engine has no I/O or shared match state. Two calls with the same inputs produce the same sequence number and score. Serializing calls and committing results are future simulator responsibilities.
 
@@ -68,7 +72,13 @@ The engine has no I/O or shared match state. Two calls with the same inputs prod
 - Use a controlled serialized scheduler targeting a 3-second interval and a shared queue for admin-triggered deliveries. No overlapping async timers. Avoid issuing duplicate commands after ambiguous commits; recover or read committed state before retry.
 - Open over 1 at innings initialization. When over N starts, lock N and open N+1 in the same transaction if another over is possible. Keep N+1 open across the boundary until its first delivery. Preserve cadence. See decisions for early endings and the short opening window.
 
-### Ball commit and publication
+### Module 5 implementation
+
+Startup awaits indexes and initializes the match, cycle and opening over together only when the match is absent. A single simulator chains timer and admin commands on one promise queue. Every command reads the current engine snapshot inside a majority-write transaction. The prior sequence guards the state update. The same transaction updates the cycle and overs, creates any new cycle and inserts the unique ball. A failed command rejects its caller and leaves the queue usable.
+
+HTTP replay streams one JSON envelope from an ordered MongoDB cursor in batches of 250, ending at the sequence captured when the request started. An interrupted response must be retried from the last applied sequence. No background history cache or replay limit.
+
+### Planned publication and prediction integration
 
 1. Read authoritative prior state; prepare the next validated delivery.
 2. In one MongoDB transaction, update the current match/cycle state and player stats, insert the unique next ball, update/lock its over and create the durable commentary job. Complete over settlement as needed. Where the same document is modified by concurrent prediction/ball transactions, retry conflicts and recheck state.

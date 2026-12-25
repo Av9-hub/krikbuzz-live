@@ -17,7 +17,7 @@ The assessment fixes the paths, listed payloads, bearer auth, admin-only simulat
 | GET | /api/matches/:id/leaderboard | Public | Current-cycle leaderboard |
 | POST | /api/matches/:id/chat | Fan/admin | {text}; abuse 422 |
 | POST | /api/matches/:id/ask | Fan/admin (proposed access) | {question} -> {"answer":"..."} |
-| POST | /api/matches/:id/simulate | Admin only | Generate one immediate delivery through shared serialized service (proposed behavior) |
+| POST | /api/matches/:id/simulate | Admin only | Queue one immediate delivery through the simulator |
 
 Protected requests use `Authorization: Bearer <token>`. Validate token signature/expiry and server-side role, reject signup role escalation, never expose passwordHash. Test both unauthenticated and fan access to admin route.
 
@@ -29,9 +29,13 @@ Protected requests use `Authorization: Bearer <token>`. Validate token signature
 
 Implemented locally. Signup returns 201 and login returns 200. Signup ignores supplied roles and always creates a fan. Email is trimmed and lowercased. Names are trimmed to 1–80 characters. Signup passwords require at least 8 characters, with a 72 UTF-8 byte maximum on both routes. Errors use 400 for invalid bodies, 409 for duplicate email and 401 for invalid credentials. Bearer middleware rejects invalid or expired tokens with 401 and insufficient roles with 403.
 
+### Module 5 HTTP behavior
+
+The public match list returns {matches:[...]} with id, numeric cycleId, lastSeq, innings, status, target and score. Replay defaults to since=0, rejects invalid or duplicate cursors with 400 and returns 404 for unknown matches. Each delivery includes the engine outcome, scoreAfter and inningsEnded, plus the result on match completion. Admin simulate returns 200 with {ball:...} after commit, 401 without valid authentication, 403 for a fan and 404 for an unknown match with valid admin access. WebSocket examples remain proposals.
+
 ### Get matches / snapshot
 
-Proposed list response: `{"matches":[{"id":"demo","cycleId":"cycle-id","lastSeq":105,"innings":1,"status":"LIVE","score":{"runs":68,"wickets":2,"legalBalls":42}}]}`. UI bootstrap may use supporting snapshot endpoint, returning consistent score, roster/stats, prediction window, recent balls and cursor from the same committed state.
+Example list response: `{"matches":[{"id":"demo","cycleId":1,"lastSeq":105,"innings":1,"status":"LIVE","score":{"runs":68,"wickets":2,"legalBalls":42}}]}`. UI bootstrap may use supporting snapshot endpoint, returning consistent score, roster/stats, prediction window, recent balls and cursor from the same committed state.
 
 ### Replay
 
@@ -42,7 +46,7 @@ Proposed list response: `{"matches":[{"id":"demo","cycleId":"cycle-id","lastSeq"
   "balls": [
     {
       "matchId": "demo",
-      "cycleId": "cycle-id",
+      "cycleId": 1,
       "seq": 106,
       "innings": 1,
       "over": 8,
@@ -54,7 +58,7 @@ Proposed list response: `{"matches":[{"id":"demo","cycleId":"cycle-id","lastSeq"
 }
 ```
 
-Integer since >= 0, exclusive lower bound. Omitted since may default to 0 (proposed). Snapshot the committed high-water mark at request start. Return every matching ball; don't impose a UI history limit. Use bounded database batches/streaming of the required JSON envelope if needed for large histories. Unknown match -> 404; invalid cursor -> 400. If none, return {"balls":[]}.
+Integer since >= 0, exclusive lower bound. Omitted since defaults to 0. Snapshot the committed high-water mark at request start. Return every matching ball; don't impose a UI history limit. Use bounded database batches/streaming of the required JSON envelope if needed for large histories. Unknown match -> 404; invalid cursor -> 400. If none, return {"balls":[]}.
 
 ### Predictions
 
@@ -86,7 +90,7 @@ Each replayed and live delivery is one JSON message (not a batch wrapper), with 
 {
   "type": "ball",
   "matchId": "demo",
-  "cycleId": "cycle-id",
+  "cycleId": 1,
   "seq": 106,
   "innings": 1,
   "over": 8,

@@ -1,6 +1,6 @@
 # Codex / contributor instructions
 
-Krikbuzz Live — AccioJob India AI Open · Round 2. The repository has a minimal workspace scaffold. The goal is to build the evaluator-compatible solution, not to maximize generated code. Keep implementation and explanations concise, testable and understandable.
+Krikbuzz Live — AccioJob India AI Open · Round 2. Build an evaluator-compatible solution. Keep implementation and explanations concise, testable and understandable.
 
 ## Read first
 
@@ -8,7 +8,7 @@ Read README.md, ARCHITECTURE.md and every file in docs/. Read docs/ASSESSMENT.md
 
 ## Scope
 
-Modules 1–3 through authentication and authorization are approved. Wait for developer approval before implementing features. Work on one requested module at a time. Do not implement all five days at once.
+The developer has authorized implementation through Module 5 (persistent match state and simulator). Wait for developer approval before implementing further features. Work on one requested module at a time.
 
 ## Mandatory coding standards
 
@@ -27,6 +27,20 @@ Modules 1–3 through authentication and authorization are approved. Wait for de
 13. Use TypeScript throughout the project. Keep code type-safe and readable for a developer comfortable with JavaScript and new to TypeScript. Prefer type inference, simple interfaces, type aliases and union types. Avoid unnecessary advanced generics, conditional types, decorators, complex utility types and excessive type abstractions. When an unfamiliar TypeScript concept is necessary, briefly explain what it does and why it helps.
 
 Keep the implementation understandable for the developer's walkthrough. Frontend, backend, database and all other infrastructure must each cost ₹0. Never use AWS or its services, including AWS-hosted database options. No purchases, paid plans, automatic billing or paid trials. Use only free AI unless the developer explicitly approves paid AI later. If a free option cannot meet the assessment, report the gap and discuss alternatives before changing scope.
+
+## Feature-based modular monolith
+
+Apply these standards to every subsequent module and to existing code when a change benefits the requested work.
+
+- Group related code and tests by business feature, such as auth, matches or chat. Keep application startup, configuration and genuinely shared infrastructure outside feature folders.
+- Give each feature a clear responsibility. Use explicit imports, keep dependencies one-way and avoid circular dependencies. Follow predictable naming and standard Express and React conventions.
+- Separate route declarations, request handling, business rules and database operations where doing so improves clarity or reuse. Keep controllers lightweight. Put business logic in focused services or domain functions that can be tested without HTTP.
+- Keep the cricket engine deterministic and independent of Express, MongoDB, WebSockets and AI. Pass outcomes into the engine and handle side effects outside it.
+- Define public API contracts and event types in the shared workspace. Keep Mongoose documents, private fields and server internals inside the backend. Preserve the assessment's exact contracts.
+- Use consistent Mongoose operations, Zod validation, safe error responses and server-side authorization. Keep related writes in the same transaction and publish only committed data.
+- Keep React components focused on presentation and interaction. Separate API calls from rendering using RTK Query endpoints and hooks. Persist authoritative data on the backend. The client may cache and display it without duplicating scoring, permissions or other authoritative rules.
+- Keep data flow easy to trace and test across feature boundaries. Preserve security and transactional consistency. Cover domain rules with unit tests and public routes with integration tests.
+- Prefer the smallest useful structure. Avoid unnecessary repository layers, microservices, advanced patterns and pass-through wrappers. Do not create files just to fill architectural roles or reorganize unrelated code.
 
 ## Non-negotiable engineering rules
 

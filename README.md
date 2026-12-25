@@ -25,9 +25,10 @@ React + Vite, TypeScript, Redux Toolkit + RTK Query, Tailwind CSS, Node.js + Exp
 | --- | --- |
 | Requirements, architecture, database and API design | Documented; pending implementation review |
 | Module 2 | MongoDB transaction check, HTTP middleware, health and shutdown verified locally |
-| Module 3 | Signup, login, role middleware and admin seeding verified locally. Simulation endpoint pending. |
+| Module 3 | Signup, login, role middleware and admin seeding verified locally |
 | Module 4 | In-memory T20 scoring, player stats, results and cycle rollover implemented |
-| Simulator, match persistence and scorecard UI | Planned |
+| Module 5 | Persistent demo simulator, match list, ball replay and admin simulation implemented locally |
+| Scorecard UI | Planned |
 | WebSocket delivery and reconnect replay | Planned |
 | Predictions and leaderboard | Planned |
 | Chat, rate limit, AI moderation | Planned |
@@ -38,7 +39,15 @@ React + Vite, TypeScript, Redux Toolkit + RTK Query, Tailwind CSS, Node.js + Exp
 | Redis and AI innings summary | Optional, not implemented |
 | PWA, voice, wicket notifications | Bonus, not implemented |
 
-Run `npm test -- server/src/cricket.test.ts` for the rules alone. These tests need no database. The engine has no timer or HTTP endpoint. No deployment yet.
+Server features and their tests live together under `server/src/features/`. Run `npm test -- server/src/features/cricket` for the rules alone or `npm test -- server/src/features/matches` for isolated replica-set integration tests. Public response types live in `shared/src/`. No deployment yet.
+
+### Local demo
+
+Starting the backend initializes `demo` and writes one delivery every three seconds under normal conditions, even without viewers. Run one server per database. History grows continuously until shutdown. Restarting resumes from the committed state without filling downtime.
+
+- `GET /api/matches` returns the score and last sequence.
+- `GET /api/matches/demo/balls?since=0` returns all deliveries. Use the last received sequence for subsequent requests.
+- `POST /api/matches/demo/simulate` with an admin bearer token queues one extra delivery. No body required.
 
 ## Setup
 
