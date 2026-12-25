@@ -19,14 +19,15 @@ Teams and players are fictional. All match data is simulated, not actual live cr
 
 React + Vite, TypeScript, Redux Toolkit + RTK Query, Tailwind CSS, Node.js + Express, MongoDB + Mongoose, native WebSockets (`ws`), Zod, JWT + bcrypt, Vitest + Supertest. The LLM provider and deployment services are pending feasibility checks. Redis is optional after mandatory features work.
 
-## Status — authentication and authorization
+## Feature status
 
 | Feature | Status |
 | --- | --- |
 | Requirements, architecture, database and API design | Documented; pending implementation review |
 | Module 2 | MongoDB transaction check, HTTP middleware, health and shutdown verified locally |
 | Module 3 | Signup, login, role middleware and admin seeding verified locally. Simulation endpoint pending. |
-| Simulator and scorecard | Planned |
+| Module 4 | In-memory T20 scoring, player stats, results and cycle rollover implemented |
+| Simulator, match persistence and scorecard UI | Planned |
 | WebSocket delivery and reconnect replay | Planned |
 | Predictions and leaderboard | Planned |
 | Chat, rate limit, AI moderation | Planned |
@@ -37,7 +38,7 @@ React + Vite, TypeScript, Redux Toolkit + RTK Query, Tailwind CSS, Node.js + Exp
 | Redis and AI innings summary | Optional, not implemented |
 | PWA, voice, wicket notifications | Bonus, not implemented |
 
-No product features, deployment or accounts yet.
+Run `npm test -- server/src/cricket.test.ts` for the rules alone. These tests need no database. The engine has no timer or HTTP endpoint. No deployment yet.
 
 ## Setup
 

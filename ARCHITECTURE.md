@@ -1,6 +1,6 @@
 # Krikbuzz Live — Architecture
 
-**Status:** planned design, workspace, backend foundation and authentication implemented locally. See [decisions](docs/DECISIONS.md) for open issues.
+**Status:** Workspace, backend foundation, authentication and in-memory cricket rules implemented locally. See [decisions](docs/DECISIONS.md) for open issues.
 
 ## 1. System overview
 
@@ -54,6 +54,10 @@ docs/      Requirements, API, DB, plan, decisions, AI log
 ```
 
 ## 2. Cricket engine and simulator
+
+Module 4 lives in `server/src/cricket.ts`. Start with `createMatch()`. Pass an explicit outcome or one from `delivery.ts` into `applyDelivery(match, delivery)`. It copies the active innings and returns the scored `ball`, next `state` and optional `completed` cycle. The ball keeps the original innings, over and players even when the next state starts a chase or a fresh cycle. The caller must retain completed cycles for history. These are internal types. Public payloads remain open.
+
+The engine has no I/O or shared match state. Two calls with the same inputs produce the same sequence number and score. Serializing calls and committing results are future simulator responsibilities.
 
 - Keep outcome generation separate from a deterministic cricket state transition function. Same prior state and generated delivery produce the same output. Inject seeded RNG in tests.
 - Track team runs, wickets, integer legal-ball count, striker/non-striker, bowler, free-hit status, player stats, innings, target and cycle status.

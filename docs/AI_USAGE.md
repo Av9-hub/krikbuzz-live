@@ -28,6 +28,10 @@ Codex implemented the user model, registration and login, JWT and role middlewar
 
 Final `npm test` passed 12/12 on isolated local MongoDB. Supertest exercised the real auth routes. Test-only routes exercised middleware, including expired tokens, forged roles and demotion. The seed script ran against disposable accounts only. `npm run lint`, `npm run format:check`, `npm run typecheck` and `npm run build` passed. No live admin account, simulation route or deployment. Developer review pending.
 
+## Module 4 · 26 Dec 2026 IST
+
+Codex added the deterministic T20 engine, separate outcome generator, seven unit tests and documentation. Windows, Node 22.20.0. Baseline `npm test` passed 11/12 in the sandbox (tsx failed on Windows user lookup during admin seeding), then 12/12 outside it. Final `npm test` passed 19/19 outside the sandbox. `npm run lint`, `npm run format:check`, `npm run typecheck` and `npm run build` passed. Tests cover extras, free hits, rotation, player stats, innings limits, chase, tie and sequence continuity. No persistence, scheduling or live integration tested for cricket. Developer review pending.
+
 ## Future entry format
 
 Add actual entries after each AI-assisted development task:

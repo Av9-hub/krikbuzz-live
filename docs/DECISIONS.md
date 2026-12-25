@@ -48,6 +48,10 @@ Reject standalone MongoDB at startup. Use a read-only transaction to avoid start
 
 Project defaults are bcrypt cost 12, one-hour HS256 access tokens, a private signing secret of at least 32 characters, and current database roles on every protected request. Public registration accepts 8 or more characters up to 72 UTF-8 bytes. Seeded admins require at least 16 characters. No refresh tokens. Recheck integration on the real admin-only simulation route when approved.
 
+## Module 4 cricket rules
+
+The demo uses a fixed batting order and five rotating bowlers per side. Wides add one without a ball faced. No-balls count as faced, add one plus bat runs and set a free hit until the next legal ball. Only legal striker dismissals credited to the bowler are supported. A free-hit wicket is rejected by the engine and replaced with a dot by the generator. No run-outs, byes, rain adjustments or super overs. A null winner means a tie. Generator weights are illustrative. Review these simulation choices before integration.
+
 ## Still pending
 
 - Over 1 has no preceding over in its innings. Test the short initialization window without slowing the stream.
@@ -69,6 +73,6 @@ Project defaults are bcrypt cost 12, one-hour HS256 access tokens, a private sig
 | Over settlement scaling | Transactional settlement for initial workload; if heavy, approve durable background idempotent design. |
 | Multiple instances | Redis pub/sub alone is not durable; distributed rate limit, fenced simulator ownership, gap reconciliation, tested two-instance delivery required for G1. |
 | Assessment details | Preserve provided exact public contracts; verify any additional tool names and AI-assistance/submission rules on portal. |
-| UI / implementation | Layout approved. Workspace, backend foundation and authentication implemented locally. No deployed features or performance evidence. |
+| UI / implementation | Layout approved. Modules 1–4 implemented locally. No deployed features or performance evidence. |
 
 See [feasibility](FEASIBILITY.md) for published limits and estimates. No provider selected. Clock jitter, transaction delays and admin deliveries can raise required capacity above the three-second baseline. Test actual inter-delivery gaps separately from fan-out latency.
