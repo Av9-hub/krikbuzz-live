@@ -1,3 +1,4 @@
+import { AuthSession, SpentToken } from "./features/auth/sessions.js";
 import { User } from "./features/auth/user.js";
 import { once } from "node:events";
 import mongoose from "mongoose";
@@ -20,7 +21,7 @@ async function start() {
 
   const { PORT, CLIENT_ORIGIN, MONGODB_URI } = config.data;
   await connectDatabase(MONGODB_URI);
-  await User.init();
+  await Promise.all([User.init(), AuthSession.init(), SpentToken.init()]);
   await initializeDemo();
   const simulator = createSimulator();
   const server = createApp(

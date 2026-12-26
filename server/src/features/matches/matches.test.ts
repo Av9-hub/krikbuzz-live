@@ -4,7 +4,7 @@ import type {
   MatchesResponse,
   SimulateResponse,
 } from "@krikbuzz/shared";
-import jwt from "jsonwebtoken";
+import { startSession } from "../auth/sessions.js";
 import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server-core";
 import request from "supertest";
@@ -35,9 +35,7 @@ async function token(role: "fan" | "admin") {
     role,
     passwordHash: "unused",
   });
-  return (
-    "Bearer " + jwt.sign({}, secret, { subject: user.id, expiresIn: "1h" })
-  );
+  return "Bearer " + (await startSession(secret, user)).body.token;
 }
 
 beforeAll(async () => {

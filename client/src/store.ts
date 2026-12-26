@@ -1,13 +1,22 @@
-import { configureStore } from "@reduxjs/toolkit";
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+﻿import { configureStore } from "@reduxjs/toolkit";
+import { createApi } from "@reduxjs/toolkit/query/react";
+import {
+  auth,
+  baseQuery,
+  changeSession,
+  type AuthCommand,
+} from "./features/auth/auth";
 
 export const api = createApi({
-  baseQuery: fetchBaseQuery({ baseUrl: "/api" }),
-  endpoints: () => ({}),
+  baseQuery,
+  endpoints: (build) => ({
+    session: build.mutation<null, AuthCommand>({ queryFn: changeSession }),
+  }),
 });
 
 export const store = configureStore({
-  reducer: { [api.reducerPath]: api.reducer },
+  devTools: false,
+  reducer: { auth: auth.reducer, [api.reducerPath]: api.reducer },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().concat(api.middleware),
 });

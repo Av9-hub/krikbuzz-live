@@ -6,9 +6,11 @@ Build a reliable live match centre for fans on mobile connections. Everyone shou
 
 ## Users and permissions
 
-- Guest: view the scoreboard, recent commentary, leaderboard and public match history.
+- Guests can follow live scores and WebSocket updates, replay missed deliveries, and read commentary, scorecards, the leaderboard and chat without signing in.
+- Prompt guests for login only when they try to submit a prediction, post a chat message or use Ask the Match. Dismissing the prompt keeps the live feed open.
 - Fan: guest capabilities plus next-over predictions, posting chat and match Q&A.
 - Admin: fan capabilities plus the simulation endpoint. Assign roles on the server; signup must always create fans.
+- Restore sessions silently on page load. Expiry, logout or failed renewal leaves public content and live updates available.
 - Email/password signup and login. No social login, email verification or password reset in the initial scope.
 
 ## Mandatory requirements and acceptance criteria

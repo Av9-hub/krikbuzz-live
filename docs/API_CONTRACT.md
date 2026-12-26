@@ -4,7 +4,9 @@
 
 ## Mandatory REST API
 
-The assessment fixes the paths, listed payloads, bearer auth, admin-only simulate and 422 for abuse. Additional access choices, status codes and unspecified response fields are project proposals.
+The assessment fixes the paths, listed payloads, bearer auth, admin-only simulate and 422 for abuse. The project has approved the access rules below. Unspecified response fields and status codes remain proposals unless marked implemented.
+
+All match viewing is public, including live scores, WebSocket updates, replay, commentary, scorecards, leaderboard and chat history and updates. Guests need no token for these reads.
 
 | Method | Path | Access | Required contract |
 | --- | --- | --- | --- |
@@ -16,10 +18,19 @@ The assessment fixes the paths, listed payloads, bearer auth, admin-only simulat
 | POST | /api/matches/:id/predictions | Fan/admin | {innings,over,bucket}; bucket must be "0-5", "6-10", or "11+" |
 | GET | /api/matches/:id/leaderboard | Public | Current-cycle leaderboard |
 | POST | /api/matches/:id/chat | Fan/admin | {text}; abuse 422 |
-| POST | /api/matches/:id/ask | Fan/admin (proposed access) | {question} -> {"answer":"..."} |
+| POST | /api/matches/:id/ask | Fan/admin | {question} -> {"answer":"..."} |
 | POST | /api/matches/:id/simulate | Admin only | Queue one immediate delivery through the simulator |
 
 Protected requests use `Authorization: Bearer <token>`. Validate token signature/expiry and server-side role, reject signup role escalation, never expose passwordHash. Test both unauthenticated and fan access to admin route.
+
+### Session extensions
+
+Signup and login retain the required request fields, JSON response and status codes. Both also set the __Host-krikbuzz cookie (Path=/, HttpOnly, Secure, SameSite=Strict). Only the 15-minute access JWT appears in JSON. The refresh cookie alone never authorizes a match action.
+
+- POST /api/auth/refresh rotates the cookie and returns 200 with the same {token,user} shape. Invalid, expired or replayed credentials return 401. A competing write that loses rotation returns 409 without changing the cookie.
+- POST /api/auth/logout revokes the cookie's session and expires the cookie. Returns 204 even if already signed out.
+- Both extensions require the exact configured Origin and X-CSRF: 1. No body required. Wrong origins return 403 on all auth routes. Signup and login still accept originless JSON API clients.
+- Per process and IP, signup and login share 20 attempts per fixed minute. Refresh and logout each allow 60 per minute. Excess attempts return 429 with Retry-After. Restart resets counters. A reverse proxy may group users under one IP. Verify proxy trust and limits before deployment.
 
 ### Signup/login
 

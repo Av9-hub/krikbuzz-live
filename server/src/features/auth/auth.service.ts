@@ -1,8 +1,8 @@
 import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
+import { startSession } from "./sessions.js";
 import mongoose from "mongoose";
 import { z } from "zod";
-import type { AuthResponse, PublicUser, Role } from "@krikbuzz/shared";
+import type { Role } from "@krikbuzz/shared";
 import { User } from "./user.js";
 
 export const credentials = z.object({
@@ -22,26 +22,15 @@ export const registration = credentials.extend({
 export async function createUser(
   input: z.infer<typeof registration>,
   role: Role,
+  session?: mongoose.ClientSession,
 ) {
   const passwordHash = await bcrypt.hash(input.password, 12);
-  return User.create({
+  return new User({
     email: input.email,
     name: input.name,
     passwordHash,
     role,
-  });
-}
-
-function issueToken(
-  secret: string,
-  { id, email, name, role }: PublicUser,
-): AuthResponse {
-  const token = jwt.sign({}, secret, {
-    subject: id,
-    expiresIn: "1h",
-    algorithm: "HS256",
-  });
-  return { token, user: { id, email, name, role } };
+  }).save({ session });
 }
 
 export async function signup(
@@ -49,7 +38,9 @@ export async function signup(
   secret: string,
 ) {
   try {
-    return issueToken(secret, await createUser(input, "fan"));
+    return await mongoose.connection.transaction(async (session) =>
+      startSession(secret, await createUser(input, "fan", session), session),
+    );
   } catch (error) {
     if (
       error instanceof mongoose.mongo.MongoServerError &&
@@ -69,5 +60,5 @@ export async function login(
   );
   if (!user || !(await bcrypt.compare(input.password, user.passwordHash)))
     return null;
-  return issueToken(secret, user);
+  return startSession(secret, user);
 }

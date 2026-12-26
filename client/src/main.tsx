@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { Provider } from "react-redux";
-import { store } from "./store";
+import { api, store } from "./store";
 import "./index.css";
 
 const root = document.getElementById("root");
@@ -12,4 +12,9 @@ createRoot(root).render(
       <h1 className="text-3xl font-bold">Krikbuzz Live</h1>
     </main>
   </Provider>,
+);
+
+// Public rendering never waits for session restoration.
+void store.dispatch(
+  api.endpoints.session.initiate({ action: "refresh" }, { track: false }),
 );

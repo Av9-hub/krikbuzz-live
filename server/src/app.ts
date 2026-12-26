@@ -33,10 +33,10 @@ export function createApp(
 ) {
   const app = express();
   app.use(helmet()); //middleware | when we send response to browser,it includes HTTP headers. Helmet configures these headers to reduce common security risks.
-  app.use(cors({ origin: [clientOrigin] }));
+  app.use(cors({ origin: [clientOrigin], credentials: true }));
   app.use(express.json({ limit: "16kb" })); //parses incoming paylaod data from json to js object and limit the size of incoming request body to 16kb || default 100kb
 
-  app.use("/api/auth", authRouter(jwtSecret));
+  app.use("/api/auth", authRouter(jwtSecret, clientOrigin));
   app.use("/api/matches", matchRouter(jwtSecret, simulator));
 
   app.get("/api/health", async (_req, res) => {

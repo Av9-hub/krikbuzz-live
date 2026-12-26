@@ -19,13 +19,17 @@ Teams and players are fictional. All match data is simulated, not actual live cr
 
 React + Vite, TypeScript, Redux Toolkit + RTK Query, Tailwind CSS, Node.js + Express, MongoDB + Mongoose, native WebSockets (`ws`), Zod, JWT + bcrypt, Vitest + Supertest. The LLM provider and deployment services are pending feasibility checks. Redis is optional after mandatory features work.
 
+## Approved match centre access
+
+Guests can follow live scores and WebSocket updates, replay deliveries and read commentary, scorecards, the leaderboard and chat. Prompt for login only when a guest tries to submit a prediction, post chat or use Ask the Match. Manual simulation is admin-only. See the feature status below for implementation progress.
+
 ## Feature status
 
 | Feature | Status |
 | --- | --- |
 | Requirements, architecture, database and API design | Documented; pending implementation review |
 | Module 2 | MongoDB transaction check, HTTP middleware, health and shutdown verified locally |
-| Module 3 | Signup, login, role middleware and admin seeding verified locally |
+| Module 3 | Signup, login, rotating sessions, logout, role checks and RTK Query renewal implemented. Auth forms pending |
 | Module 4 | In-memory T20 scoring, player stats, results and cycle rollover implemented |
 | Module 5 | Persistent demo simulator, match list, ball replay and admin simulation implemented locally |
 | Scorecard UI | Planned |
@@ -79,7 +83,9 @@ Run `npm run format` to apply Prettier. The build writes `client/dist` and `serv
 
 ## Test accounts
 
-No permanent accounts were provisioned. POST JSON with email, password and name to `/api/auth/signup` for a fan. POST email and password to `/api/auth/login`. Both return a token and a user. Use `Authorization: Bearer <token>` on protected routes. Log in again after one hour.
+No permanent accounts were provisioned. POST JSON with email, password and name to `/api/auth/signup` for a fan. POST email and password to `/api/auth/login`. Both return a token and a user. Use `Authorization: Bearer <token>` on protected routes. Access tokens last 15 minutes. Existing tokens issued before this change require a fresh login. The browser keeps the JWT in Redux memory and restores the session using an HttpOnly cookie. Fans have a seven-day inactivity limit and a 30-day cap. Admins have a 24-hour cap.
+
+Use the Vite client at http://localhost:5173 with the default server port. Vite proxies /api to 127.0.0.1:4000. Use HTTPS for deployment with the UI and API on the same origin and set CLIENT_ORIGIN exactly. Keep Secure enabled. If the browser rejects Secure cookies on local HTTP, use local HTTPS. See [session endpoints](docs/API_CONTRACT.md#session-extensions) for restoration and logout.
 
 For a local admin, first verify the target MONGODB_URI in server/.env. In ignored `server/.env.seed`, set ADMIN_EMAIL, ADMIN_NAME and ADMIN_PASSWORD to fresh values. Use a unique random password of 16–72 ASCII characters. Run `npm run seed:admin -w server` from the root and remove the temporary seed file afterward. Existing emails are never promoted or overwritten. Never commit these values.
 

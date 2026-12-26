@@ -1,4 +1,5 @@
 import type { RequestHandler } from "express";
+import { activeSession } from "./sessions.js";
 import jwt from "jsonwebtoken";
 import type { PublicUser, Role } from "@krikbuzz/shared";
 import { User } from "./user.js";
@@ -28,13 +29,16 @@ export function authenticate(secret: string): RequestHandler {
     if (
       typeof payload === "string" ||
       typeof payload.exp !== "number" ||
+      typeof payload.sid !== "string" ||
+      !/^[a-f\d]{24}$/i.test(payload.sid) ||
       typeof payload.sub !== "string" ||
       !/^[a-f\d]{24}$/i.test(payload.sub)
     )
       return unauthorized();
 
     const user = await User.findById(payload.sub);
-    if (!user) return unauthorized();
+    if (!user || !(await activeSession(payload.sid, user)))
+      return unauthorized();
     req.user = {
       id: user.id,
       name: user.name,

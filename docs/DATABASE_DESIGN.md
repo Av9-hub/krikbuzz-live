@@ -1,10 +1,12 @@
 # Database design (MongoDB)
 
-Users, matches, matchCycles, balls and overs are implemented. Other collections remain planned. Transactions require a replica set. Only the engine supplies nested snapshots stored as Mongoose Mixed fields.
+Users, authSessions, spentTokens, matches, matchCycles, balls and overs are implemented. Other collections remain planned. Transactions require a replica set. Only the engine supplies nested snapshots stored as Mongoose Mixed fields.
 
 | Collection | Key data |
 | --- | --- |
 | users | _id, email, name, passwordHash, role (fan/admin), createdAt, updatedAt |
+| authsessions | _id (JWT sid), userId, role at issue, unique current digest, expiresAt (TTL), absoluteExpiry |
+| spenttokens | _id (consumed digest), sessionId, expiresAt (TTL at session cap) |
 | matches | _id (demo), state (cycleId, seq, firstInnings, current, target), timestamps |
 | matchCycles | matchId, cycleId, first and second innings including player stats, status, result, timestamps |
 | balls | matchId, cycleId, seq, innings, over, batter, bowler, delivery, battingRuns, extras, totalRuns, isLegal, scoreAfter, inningsEnded, result, createdAt |
@@ -14,6 +16,8 @@ Users, matches, matchCycles, balls and overs are implemented. Other collections 
 | aiJobs | _id, deterministic jobKey, type (COMMENTARY/INNINGS_SUMMARY), matchId, cycleId, ballSeq (for commentary), innings (for summary), status (PENDING/PROCESSING/COMPLETED/FAILED), attempts, nextRetryAt, leaseUntil, expiresAt (completed only), createdAt |
 
 Match state holds the minimal current snapshot for recovery. Cycle state retains both innings and player stats. Update duplicated snapshot/cycle fields in the same transaction; define one canonical computation in the cricket engine. Ball scoreAfter must contain enough context (cycle, innings, score, legal balls and transition metadata) to apply replay correctly across innings/rollover. Store compact player-stat deltas or authoritative stats snapshot as needed; agree DTO before coding. Avoid copying full rosters into every ball. Wides/no-balls increment seq but not legal balls. Use one-based innings (1,2) and over numbers (1..20); legal-ball display is separate.
+
+Signup inserts the user and session in one transaction. Rotation conditionally replaces the current digest and records its predecessor in one transaction. Logout or reuse deletes the session. Expiry checks run on every authorization and renewal because MongoDB TTL cleanup is asynchronous. Retain consumed digests to detect reuse of older generations.
 
 ## Relationships
 

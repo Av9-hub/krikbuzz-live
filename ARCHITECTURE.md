@@ -41,7 +41,17 @@ Vite compiles React and Tailwind. The Redux Provider wraps the client and the st
 
 Helmet, exact-origin CORS and a 16 KiB JSON limit precede the public health route. The route pings MongoDB and returns the shared health response or 503. Unknown routes and request errors return safe JSON. SIGINT and SIGTERM stop the timer and new connections, allow up to ten seconds for HTTP requests, then drain queued deliveries before disconnecting Mongoose.
 
-Startup waits for the unique normalized email index. Signup validates and hashes the password before inserting a fan. A single insert plus the unique index resolves duplicate races. Login selects the normally hidden password hash for bcrypt comparison. Both routes explicitly return only safe user fields and a signed token containing the user ID and timestamps. The bearer middleware validates signature and expiration, then reloads the current user. Role middleware checks the database role, so deletion and demotion affect subsequent requests. Admin creation is a separate insert-only command. Protected application routes are pending.
+Startup waits for the unique normalized email index. Signup validates and hashes the password before inserting a fan. The unique email index resolves duplicate races inside the signup transaction. Login selects the normally hidden password hash for bcrypt comparison. Both routes explicitly return only safe user fields and a signed token containing user, session and token IDs plus timestamps. The bearer middleware validates signature and expiration, then reloads the current user. Role middleware checks the database role, so deletion and demotion affect subsequent requests. Admin creation is a separate insert-only command. Manual simulation already requires an admin.
+
+### Session lifecycle
+
+The client renders immediately and dispatches a background refresh. The RTK Query session mutation handles login, signup, restoration and logout. Redux holds the access JWT and safe user in memory with DevTools disabled. No browser storage persistence. Public requests omit credentials. Mark protected endpoints with `extraOptions: { protected: true }` to send a Bearer token. On 401 they share a pending refresh and retry once only for the same user. A refresh 401 clears auth without resetting the public cache. A failed logout must be retried. No renewal timer runs during idle viewing.
+
+Cookie changes run in a tab-local queue and use Web Locks across supporting tabs. MongoDB enforces single use even without browser coordination. When two requests read the current digest, only the transaction that replaces it can issue credentials. A later presentation of a spent digest revokes the session. A lost rotation response or delayed duplicate can therefore require login again. See [database design](docs/DATABASE_DESIGN.md) and [access rules](docs/DECISIONS.md).
+
+The server checks the session and current database role on protected calls. A fan session cannot gain admin access on promotion. A new admin login is required. Browser refresh and logout require a trusted Origin and custom header in addition to the strict cookie. CORS allows credentials only for CLIENT_ORIGIN.
+
+The approved design keeps match reads, replay and WebSocket subscriptions public. The client prompts guests only when they try to submit a prediction, post chat or use Ask the Match. These planned routes will enforce fan or admin access on the server. Token expiry must leave the public feed connected.
 
 ### Current module boundaries
 

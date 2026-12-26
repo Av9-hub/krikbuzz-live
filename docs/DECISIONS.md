@@ -46,7 +46,11 @@ Reject standalone MongoDB at startup. Use a read-only transaction to avoid start
 
 ## Module 3 authentication
 
-Project defaults are bcrypt cost 12, one-hour HS256 access tokens, a private signing secret of at least 32 characters, and current database roles on every protected request. Public registration accepts 8 or more characters up to 72 UTF-8 bytes. Seeded admins require at least 16 characters. No refresh tokens. Module 5 tests exercise the protected simulation route.
+Project defaults are bcrypt cost 12, 15-minute HS256 access tokens, a private signing secret of at least 32 characters, and current database roles on every protected request. Public registration accepts 8 or more characters up to 72 UTF-8 bytes. Seeded admins require at least 16 characters. Only Redux memory holds the client access token. Each login creates a separate session. The browser holds a rotating 256-bit opaque refresh token in a host-only HttpOnly, Secure, SameSite=Strict cookie. MongoDB stores SHA-256 digests. Logout and detected reuse invalidate the affected session, including its outstanding JWTs.
+
+Fan sessions expire after seven days without a successful refresh or authenticated bearer request and always end within 30 days. Admin sessions expire within 24 hours. Public reads never extend these deadlines. Renew on demand to avoid keeping idle tabs signed in indefinitely.
+
+Module 5 tests exercise the protected simulation route.
 
 ## Module 4 cricket rules
 
@@ -56,10 +60,15 @@ The demo uses a fixed batting order and five rotating bowlers per side. Wides ad
 
 The admin command adds one immediate queued delivery. Numeric cycle IDs start at one per match. The engine sequence doubles as the write version. One process owns the timer. Skip ticks while a prior timer command is pending to avoid accumulating delayed deliveries. Database stalls can exceed the three-second target. Do not retry ambiguous admin requests automatically.
 
+## Public-first match centre (approved)
+
+Guests can view live scores, WebSocket updates, replay, commentary, scorecards, the leaderboard and chat without a token. Prompt for login only when a guest tries to submit a prediction, post a chat message or use Ask the Match. Both fans and admins can perform these actions. Only admins can manually simulate a delivery.
+
+Opening the match centre, reconnecting or reaching token expiry must leave public viewing uninterrupted. Keep the assessment's signup, login and Bearer contracts unchanged.
+
 ## Still pending
 
 - Over 1 has no preceding over in its innings. Test the short initialization window without slowing the stream.
-- Guest read-only; authenticated fan/admin predictions, chat, Ask. Check if additional evaluator instructions specify different access.
 - API response fields/status codes beyond the supplied contract, cycleId optional client assertion, supporting API paths, event shapes.
 - Completed commentary job TTL 24 hours; retain all ball records.
 - Ball stats payload format and detailed screen controls still open.

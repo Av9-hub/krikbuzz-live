@@ -46,6 +46,14 @@ Codex reviewed the existing server, client and shared workspace and added featur
 
 Codex grouped server code and tests by feature, extracted auth services and match queries, shared HTTP types and updated documentation. Added a Supertest comparison of admin simulation, replay and the match list. Windows, Node 22.20.0. Baseline `npm test` passed 26/26 and final `npm test` passed 27/27. Tests and build ran outside the sandbox. `npm run build`, `npm run lint` and `npm run typecheck` passed. `npm run format:check` passed after formatting the server entry point. No new product features or deployment. Developer review pending.
 
+## Match centre access · 26 Dec 2026 IST
+
+Codex documented the developer-approved guest, fan and admin permissions and login prompt timing. No runtime changes.
+
+## Public-first authentication ? 26 Dec 2026 IST
+
+Codex implemented session-bound JWTs, hashed refresh rotation, revocation, auth throttling, CSRF checks and Redux/RTK Query restoration. The original Windows sandbox run of `npm test` failed to start the tsx seed process. Outside the sandbox baseline passed 27/27. The new expiry test exposed an incorrect 409 for absolute expiry. Fixed to 401. Final `npm test` passed 35/35 using isolated MongoDB, Supertest and mocked HTTP for client tests. `npm run typecheck`, `npm run build`, `npm run lint` and `npm run format:check` passed after correcting client types and formatting. No deployment, browser cookie or live WebSocket verification. Developer review pending.
+
 ## Future entry format
 
 Add actual entries after each AI-assisted development task:

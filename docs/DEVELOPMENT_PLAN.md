@@ -21,6 +21,8 @@ Product UI and deployment need separate approval.
 - [x] Initialize npm workspaces, React/Vite/TypeScript/client and Express/TypeScript/server + shared DTOs; lint, format, test scripts.
 - [x] Config validation, local database connection, transaction probe and /api/health tests.
 - [x] Unique user index with auth.
+- [x] Session rotation, revocation, idle and absolute expiry, CSRF checks, auth throttling and RTK Query restoration.
+- [ ] Verify cookies, cross-tab renewal and guest viewing end to end with the deployed HTTPS origin.
 - [x] Signup/login, hash password, JWT bearer middleware, server-side roles and test/demo seed strategy.
 - [x] Unit/integration tests for health and auth; document exact working setup.
 
