@@ -78,6 +78,14 @@ Developer approved competition ranks (1, 1, 3) with stable user ID order. Both i
 
 Developer approved Cloudflare Workers AI on Workers Free only. Selected @cf/meta/llama-3.3-70b-instruct-fp8-fast with JSON mode. Live provider verification remains pending. Keep the server disabled for moderation until free-plan confirmation and credentials are present. No fallback approval. A 280-unit single-line limit, five-second timeout and 20-message default history page are implementation choices. The single-process limiter resets on restart.
 
+## Module 9 local implementation (27 December 2026)
+
+Workers Free Granite 4.0 H Micro is an opt-in candidate for commentary and Ask. Production use remains unresolved until measured. No provider switch. Four-row batches, three attempts and five-second calls are initial implementation settings. Ask has a separate five-per-ten-second window. Top scorer includes batters who faced a delivery across both innings in the active cycle. Over questions refer to the active innings. No historical backfill or TTL change.
+
+## Module 9.1 finite verification
+
+Granite 4.0 H Micro replaces Llama 3.3 70B for moderation after the latter allowed every unsafe sample. Use a strict single label and local override checks. Commentary uses four required JSON slots for full batches, with fewer slots for partial batches. Enforce factual constraints both in generation and locally. Ask retains the tool allowlist and backend calculations. Keep both activation settings off pending developer approval. No billing changes.
+
 ## Still pending
 
 - Over 1 has no preceding over in its innings. Test the short initialization window without slowing the stream.
@@ -97,6 +105,6 @@ Developer approved Cloudflare Workers AI on Workers Free only. Selected @cf/meta
 | Over settlement scaling | Transactional settlement for initial workload; if heavy, approve durable background idempotent design. |
 | Multiple instances | Redis pub/sub alone is not durable; distributed rate limit, fenced simulator ownership, gap reconciliation, tested two-instance delivery required for G1. |
 | Assessment details | Preserve provided exact public contracts; verify any additional tool names and AI-assistance/submission rules on portal. |
-| UI / implementation | Layout approved. Modules 1 through 8 implemented locally. No deployment or production performance evidence. |
+| UI / implementation | Layout approved. Modules 1 through 9 implemented locally. No deployment or production performance evidence. |
 
-See [feasibility](FEASIBILITY.md) for published limits and estimates. Commentary and Ask providers remain undecided. Clock jitter, transaction delays and admin deliveries can raise required capacity above the three-second baseline. Test actual inter-delivery gaps separately from fan-out latency.
+See [feasibility](FEASIBILITY.md) for published limits and estimates. Continuous Granite feasibility remains unverified. Clock jitter, transaction delays and admin deliveries can raise required capacity above the three-second baseline. Test actual inter-delivery gaps separately from fan-out latency.

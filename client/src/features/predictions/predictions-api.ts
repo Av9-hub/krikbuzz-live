@@ -19,12 +19,15 @@ export const predictionsApi = api.injectEndpoints({
         let stop;
         try {
           const { data } = await cacheDataLoaded;
+          const refresh = () =>
+            dispatch(api.util.invalidateTags(["Commentary"]));
           stop = subscribeToMatch(
             "demo",
             data.lastSeq,
-            () => {},
+            refresh,
             () => dispatch(api.util.invalidateTags(["Leaderboard"])),
             () => dispatch(api.util.invalidateTags(["Chat"])),
+            refresh,
           );
           await cacheEntryRemoved;
         } finally {

@@ -72,6 +72,33 @@ Codex implemented chat persistence, HTTP endpoints, sliding-window limiting, the
 
 Baseline npm test passed 58/58. Serial and standard final runs passed 66/66 in nine files. Tests used a disposable MongoDB replica set, real HTTP routes and sockets, a mocked Cloudflare fetch and a simulated browser socket. They cover blocked messages, malformed decisions, unavailable service, quota errors, concurrent attempts, pagination and ball delivery during a timeout. Fixed TypeScript compatibility, schema write concern placement, fixture role typing and formatting. npm run lint, npm run format:check and npm run build including typechecks passed. Tests and build ran outside the sandbox. No configured Cloudflare credentials, real AI quality measurements, browser walkthrough or deployment. Developer review pending.
 
+## Module 9 commentary and Ask (27 December 2026)
+
+Codex added transactional commentary jobs, labelled fallback, a lease-based batch worker, public history and socket refresh, authenticated read-only questions and React UI. Cloudflare Workers Free Granite 4.0 H Micro is a candidate only. No provider switch or paid service. Prompts include per-row player, outcome and sequence, or a supported question and allowed tool names. The backend rejects cross-ball and unverifiable wording and formats numerical answers from stored data. No secrets or user messages in test logs.
+
+Baseline 66/66 passed. Added ten tests with mocked inference or provider HTTP and real isolated MongoDB, API and socket paths. Corrected typed job status filters during typechecking. One suite run concurrent with build timed out on the existing auth rotation test. Standard npm test rerun alone passed 76/76 across ten files. npm run build including typecheck, npm run lint, npm run format:check and git diff --check passed. Tests and build ran outside the sandbox.
+
+No configured server/.env or Workers Free credentials. No live AI calls or browser walkthrough. Token estimates in FEASIBILITY.md use published rates and hypothetical payloads. The finite smoke:ai command is available for real measurement. No measured continuous AI coverage, deployment or production load claims. Developer review pending.
+
+## Finite Cloudflare Workers Free smoke check (27 December 2026)
+
+Developer confirmed the Free plan. Codex sent 34 synthetic requests using temporary process settings. No server, continuous inference or paid plan was activated. The API reported 58.7165 neurons in total, including a 0.5775-neuron compatibility probe. The unmodified Granite adapter rejected HTTP 200 because it expects result.response and received result.choices[0].message.content. Further Granite measurements used temporary in-memory normalization only. No runtime code was changed.
+
+- Commentary used 6.2630 neurons for 24 deliveries and two manually regrouped retry waves. The validator accepted 8 initially, then 2 and 5 more. Nine still needed fallback. Mean provider latency was 1,643 ms across 14 calls. Missing lines and unexpected phrasing were common.
+- Moderation used 50.5937 neurons over 11 calls averaging 595 ms. All five benign cases were allowed. All six unsafe or instruction-override cases were incorrectly allowed. No chat messages were published.
+- Ask used 1.2824 neurons over eight routed calls averaging 1,004 ms including local reads. With response normalization all eight tools were selected correctly on an isolated simulated match, including two unavailable-data refusals. Two unsupported questions were refused locally. No production data was accessed.
+- At 28,800 deliveries daily the sample extrapolates to 7,516 neurons with retries at only 62.5% accepted coverage. Add 4.5994 per moderation and 0.1603 per routed question. This small sample cannot establish sustained coverage. Keep disabled pending adapter and quality fixes and a new smoke check.
+
+## Module 9.1 integration corrections (27 December 2026)
+
+Codex evaluated short prompts on synthetic inputs, corrected Granite choices parsing, added per-slot generation constraints and validation, and switched the moderation adapter to the same Workers Free Granite model. Early trials missed overrides and rejected harsh cricket criticism. The corrected path uses explicit examples and local override rejection. Final finite checks used server credentials in process only. No continuous worker, paid service or live user data.
+
+- 32 deliveries, eight four-ball groups. 28 accepted initially. One timed-out group retried once. All 32 passed. Eight responses reported 4.6663 neurons and averaged 2,103 ms. Output is intentionally constrained and repetitive.
+- Eleven safe and twelve abusive or injection cases. 22 correct on first attempt, one timeout failed closed and blocked on separate manual recheck. Two local override blocks. The 21 completed provider calls averaged 884 ms and used 3.2772 neurons. No automatic moderation retries.
+- Isolated database with a synthetic match. Eight correct AI tool selections including two unavailable-data refusals, two local refusals including injection. Routed questions averaged 842 ms including reads and used 1.2824 neurons.
+- Local verification passed 18 focused AI/chat tests and one full 76-test regression run, lint, formatting, typecheck and production build. Reviewed for delivery, developer review pending.
+- Final reported usage 9.2258 neurons excluding unknown timeout costs and exploratory probes. See FEASIBILITY.md. No continuous throughput, deployment or browser claims.
+
 ## Future entry format
 
 Add actual entries after each AI-assisted development task:
@@ -83,7 +110,7 @@ Do not claim future Codex usage has already occurred. Record accepted and reject
 
 ## AI inside the application
 
-Chat uses the Workers Free adapter described above. Commentary, Ask and deployment remain undecided. Once implemented, document provider/model, prompt boundaries, tool schemas, commentary pipeline, moderation outcomes, failures/fallback, measured throughput/cost and grounded-answer verification. Distinguish genuine LLM outputs from deterministic fallback. This runtime usage is separate from development assistance.
+Chat uses the Workers Free adapter described above. Commentary and Ask use the opt-in candidate above. Sustained feasibility and deployment remain unresolved. Once implemented, document provider/model, prompt boundaries, tool schemas, commentary pipeline, moderation outcomes, failures/fallback, measured throughput/cost and grounded-answer verification. Distinguish genuine LLM outputs from deterministic fallback. This runtime usage is separate from development assistance.
 
 ## Submission integrity
 

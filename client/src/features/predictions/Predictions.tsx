@@ -1,3 +1,4 @@
+import { MatchInsights } from "../ai/MatchInsights";
 import { Chat } from "../chat/Chat";
 import { useState } from "react";
 import { useSelector } from "react-redux";
@@ -30,7 +31,7 @@ function Login() {
         );
       }}
     >
-      <p>Sign in to chat or predict.</p>
+      <p>Sign in to ask, chat or predict.</p>
       {signup && (
         <input
           className="rounded bg-slate-800 p-3"
@@ -126,7 +127,7 @@ export function Predictions() {
   const user = useSelector(
     (s: ReturnType<typeof store.getState>) => s.auth?.user,
   );
-  const [prompt, setPrompt] = useState<"chat" | "predict" | null>(null);
+  const [prompt, setPrompt] = useState<"ask" | "chat" | "predict" | null>(null);
   const [session, logout] = api.useSessionMutation();
   return (
     <main className="min-h-screen bg-slate-950 px-5 py-10 text-white">
@@ -215,6 +216,8 @@ export function Predictions() {
             </div>
           </>
         )}
+        <MatchInsights signedIn={!!user} login={() => setPrompt("ask")} />
+        {prompt === "ask" && !user && <Login />}
         <Chat signedIn={!!user} login={() => setPrompt("chat")} />
         {prompt === "chat" && !user && <Login />}
         {prompt && !user && (

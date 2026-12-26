@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "smoke:ai": "node --env-file-if-exists=.env --import tsx src/features/ai/smoke.ts",
     "seed:admin": "node --env-file-if-exists=.env --env-file-if-exists=.env.seed --import tsx src/seed-admin.ts",
     "dev": "node --watch --env-file-if-exists=.env --import tsx src/index.ts",
     "build": "tsc -p tsconfig.build.json",

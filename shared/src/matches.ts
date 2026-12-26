@@ -39,6 +39,7 @@ export interface MatchBall {
   totalRuns: number;
   scoreAfter: Score;
   inningsEnded: boolean;
+  commentary?: import("./ai.js").Commentary;
   result?: MatchResult;
 }
 

@@ -1,3 +1,4 @@
+import { CommentaryJob } from "../ai/commentary.js";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import mongoose from "mongoose";
@@ -41,6 +42,7 @@ beforeEach(async () => {
   await Promise.all([
     Prediction.deleteMany(),
     Ball.deleteMany(),
+    CommentaryJob.deleteMany(),
     Match.deleteMany(),
     MatchCycle.deleteMany(),
     Over.deleteMany(),

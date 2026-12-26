@@ -143,7 +143,13 @@ Non-ball events do not consume ball seq or advance the ball cursor. Client must 
 
 Use stable `{"code":"PREDICTION_LOCKED","message":"This over has already started."}` shape; never expose a stack trace. 400 invalid input, 401 unauthenticated, 403 forbidden, 404 unknown match, 409 conflict, 422 abusive chat, 429 rate limited, 500 unexpected error, 503 temporary dependency outage.
 
-## AI tools (internal proposal)
+## Module 9 contracts
+
+POST /api/matches/:id/ask accepts only a trimmed question of 1 to 250 UTF-16 units. Fan or admin bearer required. Five validated attempts per rolling ten seconds per user, independently of chat. Invalid body 400, unauthorized 401, unknown match 404, rate limit 429. Both success and refusal return 200 with only the answer string field.
+
+Public GET /api/matches/:id/commentary returns up to ten entries newest first. Pass ?before=<ballSeq> for earlier entries. Each contains cycleId, ballSeq and commentary {source, text}. The source is "fallback" or "ai". New balls and replay include commentary. A completed AI update has type "commentary", matchId and those entry fields. It never advances seq. Clients refresh after replay.
+
+## AI tools (implemented)
 
 Allowlist names: get_match_score, get_top_scorer, get_batter_stats, get_bowler_stats, get_over_stats, get_match_result, get_recent_balls. Tools are read-only, validated, scoped to real persisted simulated data. The supplied brief gives exact public route names but does not enumerate AI tool names beyond a general instruction to preserve required names. Verify the assessment portal for any additional mandated names before changes.
 

@@ -4,7 +4,7 @@ Krikbuzz Live — AccioJob India AI Open · Round 2. Build an evaluator-compatib
 
 ## Read first
 
-Read README.md, ARCHITECTURE.md and every file in docs/. Read docs/ASSESSMENT.md first as the primary source of truth. docs/API_CONTRACT.md maps its requirements and labels extensions. docs/DECISIONS.md lists pending items: don't silently treat a proposal as approved or claim implementation/testing is finished.
+On initial review, read docs/ASSESSMENT.md first as the primary source of truth, then README.md, ARCHITECTURE.md and the remaining files in docs/. docs/API_CONTRACT.md maps its requirements and labels extensions. docs/DECISIONS.md lists pending items: don't silently treat a proposal as approved or claim implementation/testing is finished.
 
 ## Scope
 
@@ -57,16 +57,20 @@ Apply these standards to every subsequent module and to existing code when a cha
 
 ## Working method
 
-1. Read currently relevant repository docs and existing files. Explain planned changes and flag contradictions.
+1. Reuse prior review of unchanged documentation and source files. Read only what has changed or needs clarification. Explain planned changes and flag contradictions.
 2. Implement only approved task; keep dependencies small and module boundaries clear. Prefer pure cricket functions, explicit types and server-side invariants.
 3. Add/modify tests in the same change. Run relevant lint/typecheck/test commands if available. Document what actually ran and any failure or unavailable dependency.
-4. Explain changed files, data flow, concurrency behavior, limitations and a concise walkthrough the developer can understand.
+4. Keep responses concise. Explain relevant changes to data flow, concurrency and limitations without repeating previously explained architecture.
 5. Update README, architecture, decisions, feature status and AI log whenever actual behavior changes; do not invent test evidence or completion.
 6. Show git status/diff summary and suggest a real commit message. Do not auto-commit/push or backdate commits unless the developer explicitly requests that action.
 
 ## Tests and release gates
 
-- Run existing tests before changing behavior and after changes.
+- During implementation, run only tests relevant to the change. Avoid redundant tests and unnecessary testing abstractions.
+- Run the complete regression suite once before completing a module. Do not run it after every minor change.
+- Do not repeat successful verification commands unless relevant code has changed.
+- Summarize test results instead of displaying lengthy logs. Investigate detailed logs only when tests fail.
+- Preserve essential security, correctness and assessment coverage, including the release gates below.
 - Required contract tests must interact with actual public routes; use isolated DB/fixtures. Use mocks only in appropriate unit tests and label them.
 - Test auth roles, score/overs/extras, monotonic seq/rollover, transaction/restart recovery, overlap during replay, concurrent locking/settlement, rate limits, moderation and grounded answers. 50-client load test must count all expected sequences and per-client latency, not just establish connections.
 - Use real AI smoke checks before claiming AI functionality; no secrets in results.

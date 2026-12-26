@@ -1,4 +1,4 @@
-﻿import type { ChatEvent } from "@krikbuzz/shared";
+﻿import type { ChatEvent, CommentaryEvent } from "@krikbuzz/shared";
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import type {
@@ -159,11 +159,11 @@ export function createMatchHub(heartbeatMs = 30000) {
     }
   }
 
-  function publishChat(event: ChatEvent) {
+  function publishUpdate(event: ChatEvent | CommentaryEvent) {
     const message = JSON.stringify(event);
     const size = Buffer.byteLength(message);
     for (const { socket, pending } of rooms.get(event.matchId) ?? []) {
-      // Replaying clients fetch authoritative chat history after replay_complete.
+      // Replaying clients fetch authoritative non-ball history after replay_complete.
       if (pending || socket.readyState !== WebSocket.OPEN) continue;
       if (socket.bufferedAmount + size > 1024 * 1024) socket.terminate();
       else socket.send(message);
@@ -202,7 +202,8 @@ export function createMatchHub(heartbeatMs = 30000) {
   return {
     upgrade,
     publish,
-    publishChat,
+    publishChat: publishUpdate,
+    publishCommentary: publishUpdate,
     close,
     get size() {
       return server.clients.size;

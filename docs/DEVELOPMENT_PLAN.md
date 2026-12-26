@@ -67,8 +67,9 @@ Exit: fair prediction competition; only approved chat publishes, contract tests 
 
 ## Day 4 — Dec 25: AI and product quality
 
-- [ ] Durable background commentary jobs, factual fallback, validated AI outputs linked to seq.
-- [ ] Grounded Q&A tools and deterministic numerical answer formatting; refusal and injection tests.
+- [x] Durable background commentary jobs, factual fallback, validated AI outputs linked to seq.
+- [ ] Measure Workers Free usage, accepted lines and sustained backlog with real inference.
+- [x] Grounded Q&A tools and deterministic numerical answer formatting; refusal and injection tests.
 - [ ] Ensure ball processing remains fast despite slow/failing AI.
 - [ ] UI polish, mobile layout, keyboard/screen-reader basics, empty/loading/error/reconnecting states.
 - [ ] With separate approval, optional innings summary (three grounded highlights) only if mandatory work is sound.

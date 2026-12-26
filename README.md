@@ -17,7 +17,7 @@ Teams and players are fictional. All match data is simulated, not actual live cr
 
 ## Technology
 
-React + Vite, TypeScript, Redux Toolkit + RTK Query, Tailwind CSS, Node.js + Express, MongoDB + Mongoose, native WebSockets (`ws`), Zod, JWT + bcrypt, Vitest + Supertest. Cloudflare Workers AI on Workers Free is approved for chat moderation. Other AI features and deployment remain under review. Redis is optional after mandatory features work.
+React + Vite, TypeScript, Redux Toolkit + RTK Query, Tailwind CSS, Node.js + Express, MongoDB + Mongoose, native WebSockets (`ws`), Zod, JWT + bcrypt, Vitest + Supertest. Cloudflare Workers AI on Workers Free is approved for chat moderation. Module 9 includes an opt-in Workers Free experiment. Shared quota and deployment remain unverified. Redis is optional after mandatory features work.
 
 ## Approved match centre access
 
@@ -35,8 +35,8 @@ Guests can follow live scores and WebSocket updates, replay deliveries and read 
 | Scorecard UI | Planned |
 | Module 6 | Public WebSocket broadcast and ordered replay tested locally. Browser transport ready for future scoreboard integration |
 | Module 7 | Predictions, live current-cycle standings and guest sign-in implemented locally. Browser review pending |
-| Module 8 | Persistent fan chat, pagination, rate limiting and Cloudflare adapter implemented. Mocked AI tests only. Live verification pending |
-| AI commentary and Ask the Match | Planned |
+| Module 8 | Persistent fan chat, pagination, rate limiting and Cloudflare adapter implemented. Granite checked on 23 synthetic cases. Continuous use disabled |
+| Module 9 | Durable commentary jobs, labelled fallbacks, Ask tools and UI implemented locally. Finite Workers Free smoke checks passed after retries. Sustained coverage unverified |
 | Mobile UX / accessibility | Prediction panel implemented. Full match centre and accessibility review pending |
 | Module 1 | Local build, tooling, startup and Express smoke test verified |
 | Hosting and deployment | Planned / not verified |
@@ -61,13 +61,23 @@ Run `npm test -- server/src/features/matches/match-hub.test.ts --reporter=verbos
 
 On 26 Dec 2026, 50 local clients each received all 20 consecutive commits in order. Across 1,000 receipts the median was 2.93 ms, p95 3.65 ms, p99 3.96 ms and maximum 4.16 ms. The test times each delivery from the post-commit callback to the client's message handler using one monotonic clock, real loopback sockets and a disposable MongoDB replica set. Commits were generated back to back. Public network, TLS, browser rendering and production hosting remain unverified.
 
+## Commentary and Ask the Match
+
+Every new ball includes a factual fallback. The latest ten entries show AI or Fallback. Only validated model lines count as AI. The worker stores jobs even when inference is off. Watch pending and failed counts in aiJobs. Enabling the worker later also processes the backlog. Existing balls from before Module 9 are unchanged.
+
+Ask accepts focused English questions such as "Who is the top scorer?", "Current score", "Batting stats for Avi", "Bowling stats for Rishi", "Over 1", "Last six balls" and "Who won the last match?". Sign in to ask. The backend formats stored facts. Exact supported questions still work through local tools if the provider is offline. Unsupported questions receive a refusal.
+
+### Free quota check
+
+Keep MATCH_AI_ENABLED=false pending developer approval. With the server settings below on a confirmed Workers Free account, run `npm run smoke:ai -w server` for three four-ball Granite requests using synthetic cricket data. This explicit command uses the free allocation independently of the continuous worker switch. It prints token counts, accepted lines and a daily estimate without printing prompts or credentials. Check the dashboard against the [quota calculation](docs/FEASIBILITY.md#module-9-commentary-budget). Include chat, Ask, backlog and retries before deciding whether there is room to set MATCH_AI_ENABLED=true and restart. No continuous AI coverage is claimed.
+
 ## Fan chat
 
 Anyone can read the latest messages and page back through older ones. Sign in to send a single line of up to 280 characters. Five valid attempts per user are allowed per rolling ten seconds, including blocked messages and failed moderation requests. Messages are public. Avoid sharing sensitive information.
 
 Moderation uses [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/get-started/rest-api/) on **Workers Free only**. Confirm the plan in Cloudflare before configuring the server. Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN (Workers AI access only) in the ignored server/.env and set CLOUDFLARE_WORKERS_FREE=true. This is an operator confirmation. The app cannot verify the billing plan. Never use a paid account. See [free limits](https://developers.cloudflare.com/workers-ai/platform/pricing/). No account is provisioned by this repository.
 
-Only message text and moderation instructions go to the model. If disabled, unavailable or over quota, posting returns 503 and history remains readable. Start the server again after config changes. Run `npm test -- server/src/features/chat` for local tests with mocked AI transport. For a live smoke check on a disposable database, submit benign, abusive and instruction-override examples. Verify 201 for benign text and 422 for blocked text, and inspect public history and socket events for approved messages only.
+Obvious instruction overrides are blocked locally. Only message text and moderation instructions go to Granite. A response must be exactly ALLOW or BLOCK after trimming. If disabled, unavailable or over quota, posting returns 503 and history remains readable. Start the server again after config changes. Run `npm test -- server/src/features/chat` for local tests with mocked AI transport. For a live smoke check on a disposable database, submit benign, abusive and instruction-override examples. Verify 201 for benign text and 422 for blocked text, and inspect public history and socket events for approved messages only.
 
 ## Predictions
 

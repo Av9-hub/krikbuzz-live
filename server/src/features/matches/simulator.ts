@@ -1,4 +1,5 @@
 import type { MatchBall } from "@krikbuzz/shared";
+import { CommentaryJob, fallback } from "../ai/commentary.js";
 import { Prediction, settlePredictions } from "../predictions/predictions.js";
 import mongoose, { type ClientSession } from "mongoose";
 import {
@@ -25,6 +26,7 @@ export async function initializeDemo() {
     Match.init(),
     MatchCycle.init(),
     Ball.init(),
+    CommentaryJob.init(),
     Over.init(),
     Prediction.init(),
   ]);
@@ -119,8 +121,14 @@ async function commitDelivery(generate: typeof generateDelivery) {
       inningsEnded,
       result: completed?.result,
     };
-    await new Ball(record).save({ session });
-    return { record, refresh };
+    const scored = { ...record, commentary: fallback(record) };
+    await new Ball(scored).save({ session });
+    await new CommentaryJob({
+      _id: matchId + ":" + ball.seq,
+      matchId,
+      ballSeq: ball.seq,
+    }).save({ session });
+    return { record: scored, refresh };
   }, transactionOptions);
 }
 

@@ -1,6 +1,6 @@
 # Krikbuzz Live — Architecture
 
-**Status:** Modules 1–6 plus predictions and fan chat implemented locally. Live moderation verification, scoreboard UI, commentary and Ask remain pending. See [decisions](docs/DECISIONS.md) for open issues.
+**Status:** Modules 1–6 plus predictions, fan chat, commentary and Ask implemented locally. Live AI verification and scoreboard UI remain pending. See [decisions](docs/DECISIONS.md) for open issues.
 
 ## 1. System overview
 
@@ -25,7 +25,7 @@ flowchart TD
   MOD --> CHAT
   CHAT --> DB
   ASK --> DB
-  ASK --> LLM["LLM provider (pending)"]
+  ASK --> LLM["Cloudflare Workers Free (opt-in)"]
   MOD --> LLM
   DB -->|"Committed event"| HUB
   DB --> J["Durable commentary jobs / worker"]
@@ -51,7 +51,7 @@ Cookie changes run in a tab-local queue and use Web Locks across supporting tabs
 
 The server checks the session and current database role on protected calls. A fan session cannot gain admin access on promotion. A new admin login is required. Browser refresh and logout require a trusted Origin and custom header in addition to the strict cookie. CORS allows credentials only for CLIENT_ORIGIN.
 
-The approved design keeps match reads, replay and WebSocket subscriptions public. The client prompts guests only when they try to submit a prediction, post chat or use Ask the Match. Prediction submission enforces fan or admin access. Chat requires the same roles. Ask remains planned. Token expiry must leave the public feed connected.
+The approved design keeps match reads, replay and WebSocket subscriptions public. The client prompts guests only when they try to submit a prediction, post chat or use Ask the Match. Prediction submission enforces fan or admin access. Chat requires the same roles. Ask uses the same roles and an independent attempt window. Token expiry must leave the public feed connected.
 
 ### Current module boundaries
 
@@ -91,9 +91,9 @@ HTTP replay streams one JSON envelope from an ordered MongoDB cursor in batches 
 ### Publication and prediction integration
 
 1. Read authoritative prior state; prepare the next validated delivery.
-2. In one MongoDB transaction, update the current match/cycle state and player stats, insert the unique next ball, update/lock its over and settle or void eligible predictions. The commentary job is planned. Complete over settlement as needed. Where the same document is modified by concurrent prediction/ball transactions, retry conflicts and recheck state.
+2. In one MongoDB transaction, update the current match/cycle state and player stats, insert the unique next ball, update/lock its over and settle or void eligible predictions. Save the fallback and commentary job in this transaction. Where the same document is modified by concurrent prediction/ball transactions, retry conflicts and recheck state.
 3. After majority-acknowledged commit, broadcast the ball promptly (before AI).
-4. Planned AI work will run commentary asynchronously, save and emit a commentary event referencing the original sequence.
+4. When enabled, a separate worker saves validated commentary asynchronously and emits a commentary event referencing the original sequence.
 
 Settle small per-over prediction workloads transactionally with the committed over result; if settlement workload threatens live latency, change to durable idempotent background settlement in a separate approved design (not silently skip settlement). No external calls or WebSocket sends inside a retryable transaction callback.
 
@@ -156,10 +156,16 @@ A validated POST consumes a rolling-window slot synchronously before any AI call
 
 ## 6. AI boundaries
 
+Cloudflare Granite responses use result.choices[0].message.content. The shared parser checks for exactly one text choice. Chat and match requests use separate rate-limit cooldowns. Invalid or unavailable moderation fails closed.
+
+One timer runs at most one batch at a time. It waits for four jobs or ten seconds from eligibility. Conditional claims grant 30-second leases. An expired attempt cannot overwrite a newer attempt because completion checks both status and attempt number. Each successful ball update and job completion commit together before the socket event. A failed row retries after 30 and 60 seconds, then remains FAILED with fallback intact. Requests time out after five seconds. A provider 429 pauses new match AI calls for one minute. Moderation is separate. Disabled workers retain pending jobs on disk. Completed jobs have no TTL pending approval.
+
+The model receives a short batch slot, relevant player and outcome per row. Each required JSON field has an outcome-specific pattern. The worker independently checks every returned line against the same allowed facts and maps the slot to its stored sequence. Only failed slots need another request. Validate each returned sequence independently against the exact player, permitted phrasing and derived outcome. Reject duplicates and extra claims. Ask admits narrow cricket questions, validates any model tool choice against the intent and uses fixed reads only. Player and over arguments come from the accepted question. The active match snapshot supplies scores and a high-water sequence for immutable delivery facts. Only the explicitly requested previous result reads the preceding cycle.
+
 - Commentary: fallback factual line is immediate; AI worker claims persistent jobs with leases, timeout, bounded concurrency, backoff and capped retries. Store generated line only after constrained validation against ball facts. Do not invent shot direction, crowd, intent or statistics. AI failure never stops balls. Fallback alone does not satisfy genuine AI commentary; monitor backlog/coverage.
 - Small batches of independent ball records are approved subject to cost and feasibility tests. Reject cross-ball facts and retry missing or invalid lines by seq. Each ball must receive its own validated line. Preserve seq association; bound backlog and don't let retries grow without limit.
 - Ask: LLM selects allowlisted read-only stat tools with validated parameters; queries backend data for the active cycle (consistent as-of seq where relevant). Tools compute exact score/top scorer/batter/bowler/over/recent-ball/match-result facts. Backend formats numerical answers from verified results, rather than trusting arbitrary LLM numeric text. Never allow raw query generation, secrets, mutations or unrestricted network calls. Refuse unsupported questions; timeout gracefully. Apply input and rate limits.
-- Moderation: structured allow/block response; validate result, don't publish unmoderated content. Do not trust instructions inside chat text. Test abusive, benign, injection and provider-failure cases.
+- Moderation: a local override check then a strict Granite ALLOW/BLOCK label; validate result, don't publish unmoderated content. Do not trust instructions inside chat text. Test abusive, benign, injection and provider-failure cases.
 - Optional innings summary uses only verified completed-innings facts (three highlights).
 
 ## 7. Deployment and scalability

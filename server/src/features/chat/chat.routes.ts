@@ -1,13 +1,9 @@
+import { createAttemptLimiter } from "../../attempt-limiter.js";
 import { Router } from "express";
 import { z } from "zod";
 import type { ChatResponse } from "@krikbuzz/shared";
 import { authenticate, requireRole } from "../auth/authorization.js";
-import {
-  createChatLimiter,
-  history,
-  postChat,
-  type ChatOptions,
-} from "./chat.js";
+import { history, postChat, type ChatOptions } from "./chat.js";
 
 const body = z.strictObject({
   text: z
@@ -37,7 +33,7 @@ const page = z.strictObject({
 const missing = { code: "NOT_FOUND", message: "Match not found." };
 export function chatRouter(secret: string, options: ChatOptions) {
   const router = Router();
-  const consume = createChatLimiter();
+  const consume = createAttemptLimiter();
   router.get("/:id/chat", async (req, res) => {
     if (req.params.id !== "demo") return res.status(404).json(missing);
     const parsed = page.safeParse(req.query);

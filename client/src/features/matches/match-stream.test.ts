@@ -32,12 +32,14 @@ test("mock browser socket ignores duplicates and reconnects from last applied se
   const applied: number[] = [];
   const refresh = vi.fn();
   const chat = vi.fn();
+  const commentary = vi.fn();
   const stop = subscribeToMatch(
     "demo",
     7,
     (ball) => applied.push(ball.seq),
     refresh,
     chat,
+    commentary,
   );
   for (const type of ["replay_complete", "leaderboard"])
     sockets[0].onmessage?.({
@@ -46,6 +48,10 @@ test("mock browser socket ignores duplicates and reconnects from last applied se
   sockets[0].onmessage?.({
     data: JSON.stringify({ type: "chat", matchId: "demo", seq: 100 }),
   });
+  sockets[0].onmessage?.({
+    data: JSON.stringify({ type: "commentary", matchId: "demo", ballSeq: 100 }),
+  });
+  expect(commentary).toHaveBeenCalledTimes(2);
   expect(chat).toHaveBeenCalledTimes(2);
   expect(refresh).toHaveBeenCalledTimes(2);
   expect(sockets[0].url.href).toBe("wss://example.org/ws?matchId=demo&since=7");

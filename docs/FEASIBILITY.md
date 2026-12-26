@@ -2,7 +2,7 @@
 
 ## Decision
 
-₹0 each for frontend, backend, database and every other infrastructure component. No AWS services, paid plans, purchases or automatic billing. AI must remain free unless explicitly approved later. Cloudflare Workers Free is approved for moderation only. No account provisioned by Codex. The [published free allocation](https://developers.cloudflare.com/workers-ai/platform/pricing/) is 10,000 neurons per day, shared across Workers AI usage. Cloudflare lists [Llama 3.3 70B](https://developers.cloudflare.com/workers-ai/models/llama-3.3-70b-instruct-fp8-fast/) with [JSON mode](https://developers.cloudflare.com/workers-ai/features/json-mode/). Actual quota consumption, classification quality and latency are unverified. The app treats provider quota errors as unavailable moderation. No reviewed combination has verified unattended operation through 31 January 2027.
+₹0 each for frontend, backend, database and every other infrastructure component. No AWS services, paid plans, purchases or automatic billing. AI must remain free unless explicitly approved later. Cloudflare Workers Free was used for bounded synthetic verification only. The [published free allocation](https://developers.cloudflare.com/workers-ai/platform/pricing/) is 10,000 neurons daily shared by all AI features. Both activation settings remain off pending approval. No reviewed combination has verified unattended operation through 31 January 2027.
 
 ## Provider comparison
 
@@ -21,8 +21,17 @@ At 28,800 balls/day over 40 days, even 500 bytes per ball needs 576 MB before ot
 - Alternatively, seek an institution-provided non-AWS server with existing storage, free public TLS, permission to host and unattended operation through January. None confirmed.
 - Before selection verify zero billing exposure, region, DNS, TLS renewal, backups, restart recovery and no-viewer cadence. Test every seq and per-client latency under one second on 50 deployed sockets, including reconnect overlap. No live performance evidence yet.
 
-## AI
+## Module 9 commentary budget
 
-[Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/platform/pricing/) lists 10,000 free neurons/day. For Llama 3.2 1B Instruct at 2,457 neurons per million input tokens and 18,252 per million output tokens, 20 input and 12 output tokens per ball would consume about 7,723/day. At 17 output tokens it exceeds quota. Four balls per batch means 7,200 requests/day with up to nine seconds of waiting before inference. These estimates exclude retries, Ask and moderation.
+The Module 9.1 finite check used [Granite 4.0 H Micro](https://developers.cloudflare.com/workers-ai/models/granite-4.0-h-micro/) and provider-reported usage.neurons. The prior moderation model cost 4.5994 neurons per message and missed every unsafe test. Granite averaged 0.1561 per completed moderation call. Ask averaged 0.1603 per routed question.
 
-Check model availability, data handling, actual token usage, throughput, mixed-up lines and backlog. Require one validated AI line per seq. Fail closed on moderation outages. Report quota shortfalls without switching to paid usage.
+| Traffic per day | Projected neurons |
+| --- | ---: |
+| 28,800 deliveries in 7,200 successful four-ball batches | 4,200 |
+| Same commentary with one extra billed request per eight batches | 4,725 |
+| 1,000 moderation calls | 156 |
+| 1,000 routed questions | 160 |
+| Combined with the retry allowance | 5,041 |
+| Remaining under 10,000 | 4,959 |
+
+The estimate prices each timeout like an average completed request because Cloudflare returned no usage for timed-out requests. The 32-ball smoke sample includes one such timeout. It excludes pending backlog, admin deliveries and partial batches. Allow about nine seconds to fill each batch at normal cadence, plus polling and generation. Real traffic, retry rates and long-run quota consumption remain unverified. Check pending jobs and the Workers dashboard before any activation.

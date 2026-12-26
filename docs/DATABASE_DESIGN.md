@@ -9,11 +9,11 @@ Users, authSessions, spentTokens, matches, matchCycles, balls and overs are impl
 | spenttokens | _id (consumed digest), sessionId, expiresAt (TTL at session cap) |
 | matches | _id (demo), state (cycleId, seq, firstInnings, current, target), timestamps |
 | matchCycles | matchId, cycleId, first and second innings including player stats, status, result, timestamps |
-| balls | matchId, cycleId, seq, innings, over, batter, bowler, delivery, battingRuns, extras, totalRuns, isLegal, scoreAfter, inningsEnded, result, createdAt |
+| balls | matchId, cycleId, seq, innings, over, batter, bowler, delivery, battingRuns, extras, totalRuns, isLegal, scoreAfter, inningsEnded, result, commentary (source and text), createdAt |
 | overs | matchId, cycleId, innings, over, totalRuns, legalBalls, status (OPEN/LOCKED/SETTLED/VOID), timestamps |
 | predictions | _id, userId, matchId, cycleId, innings, over, bucket (0-5/6-10/11+), points, status (PENDING/SETTLED/VOID), createdAt, settledAt |
 | chatMessages | _id, matchId, cycleId, userId, name, text, createdAt |
-| aiJobs | _id, deterministic jobKey, type (COMMENTARY/INNINGS_SUMMARY), matchId, cycleId, ballSeq (for commentary), innings (for summary), status (PENDING/PROCESSING/COMPLETED/FAILED), attempts, nextRetryAt, leaseUntil, expiresAt (completed only), createdAt |
+| aiJobs | _id (matchId:seq), matchId, ballSeq, status (PENDING/PROCESSING/COMPLETED/FAILED), attempts, nextRetryAt, leaseUntil, lastError |
 
 Match state holds the minimal current snapshot for recovery. Cycle state retains both innings and player stats. Update duplicated snapshot/cycle fields in the same transaction; define one canonical computation in the cricket engine. Ball scoreAfter must contain enough context (cycle, innings, score, legal balls and transition metadata) to apply replay correctly across innings/rollover. Store compact player-stat deltas or authoritative stats snapshot as needed; agree DTO before coding. Avoid copying full rosters into every ball. Wides/no-balls increment seq but not legal balls. Use one-based innings (1,2) and over numbers (1..20); legal-ball display is separate.
 
@@ -46,10 +46,10 @@ erDiagram
 | predictions | matchId, cycleId, innings, over, status | Settlement |
 | predictions | matchId, cycleId, status, userId | Leaderboard aggregation |
 | chatMessages | matchId, createdAt descending, _id descending | Cursor pagination |
-| aiJobs | jobKey | UNIQUE; one job per logical output |
+| aiJobs | _id | UNIQUE; one job per logical output |
 | aiJobs | status, nextRetryAt | Poll ready work |
 | aiJobs | status, leaseUntil | Recover expired processing |
-| aiJobs | expiresAt | TTL expireAfterSeconds=0, set only on completed jobs |
+| aiJobs | expiresAt | Proposed only. No TTL enabled |
 
 The over predictionCount is incremented transactionally to serialize submissions with lock and void writes. The _id index on matches identifies the stream. Create indexes before serving prediction/auth requests; do not rely solely on app checks. Ensure cycleId is globally unique if matchId is omitted from a compound index.
 

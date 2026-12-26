@@ -1,4 +1,5 @@
-﻿import { randomBytes } from "node:crypto";
+﻿import { CommentaryJob } from "../ai/commentary.js";
+import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import type { Server } from "node:http";
 import type { BallEvent, ReplayComplete, Delivery } from "@krikbuzz/shared";
@@ -46,6 +47,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await Promise.all([
     Ball.deleteMany(),
+    CommentaryJob.deleteMany(),
     Match.deleteMany(),
     MatchCycle.deleteMany(),
     Over.deleteMany(),

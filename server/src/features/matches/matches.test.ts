@@ -1,3 +1,4 @@
+import { CommentaryJob } from "../ai/commentary.js";
 import { randomBytes } from "node:crypto";
 import type {
   BallsResponse,
@@ -54,6 +55,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await Promise.all([
     Ball.deleteMany(),
+    CommentaryJob.deleteMany(),
     Over.deleteMany(),
     MatchCycle.deleteMany(),
     Match.deleteMany(),

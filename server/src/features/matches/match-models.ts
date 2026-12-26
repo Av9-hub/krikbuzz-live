@@ -50,6 +50,7 @@ const ballSchema = new Schema<MatchBall & { createdAt: Date }>(
     totalRuns: Number,
     scoreAfter: { type: Schema.Types.Mixed, required: true },
     inningsEnded: Boolean,
+    commentary: { type: Schema.Types.Mixed },
     result: Schema.Types.Mixed,
   },
   { timestamps: { createdAt: true, updatedAt: false }, versionKey: false },
