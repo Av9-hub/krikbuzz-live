@@ -1,4 +1,6 @@
 import { authRouter } from "./features/auth/auth.routes.js";
+import { chatRouter } from "./features/chat/chat.routes.js";
+import type { ChatOptions } from "./features/chat/chat.js";
 import cors from "cors";
 import express, { type ErrorRequestHandler } from "express";
 import helmet from "helmet";
@@ -30,6 +32,7 @@ export function createApp(
   clientOrigin: string,
   jwtSecret: string,
   simulator = createSimulator(),
+  chat: ChatOptions = {},
 ) {
   const app = express();
   app.use(helmet()); //middleware | when we send response to browser,it includes HTTP headers. Helmet configures these headers to reduce common security risks.
@@ -38,6 +41,7 @@ export function createApp(
 
   app.use("/api/auth", authRouter(jwtSecret, clientOrigin));
   app.use("/api/matches", matchRouter(jwtSecret, simulator));
+  app.use("/api/matches", chatRouter(jwtSecret, chat));
 
   app.get("/api/health", async (_req, res) => {
     res.set("Cache-Control", "no-store");

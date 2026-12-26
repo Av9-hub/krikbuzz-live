@@ -1,6 +1,6 @@
 # Krikbuzz Live — Architecture
 
-**Status:** Modules 1–6 and Module 7 predictions implemented locally. Scoreboard UI, chat and AI remain planned. See [decisions](docs/DECISIONS.md) for open issues.
+**Status:** Modules 1–6 plus predictions and fan chat implemented locally. Live moderation verification, scoreboard UI, commentary and Ask remain pending. See [decisions](docs/DECISIONS.md) for open issues.
 
 ## 1. System overview
 
@@ -51,7 +51,7 @@ Cookie changes run in a tab-local queue and use Web Locks across supporting tabs
 
 The server checks the session and current database role on protected calls. A fan session cannot gain admin access on promotion. A new admin login is required. Browser refresh and logout require a trusted Origin and custom header in addition to the strict cookie. CORS allows credentials only for CLIENT_ORIGIN.
 
-The approved design keeps match reads, replay and WebSocket subscriptions public. The client prompts guests only when they try to submit a prediction, post chat or use Ask the Match. Prediction submission enforces fan or admin access. Chat and Ask remain planned. Token expiry must leave the public feed connected.
+The approved design keeps match reads, replay and WebSocket subscriptions public. The client prompts guests only when they try to submit a prediction, post chat or use Ask the Match. Prediction submission enforces fan or admin access. Chat requires the same roles. Ask remains planned. Token expiry must leave the public feed connected.
 
 ### Current module boundaries
 
@@ -149,6 +149,10 @@ The public leaderboard reads the cycle, open over and grouped settled points in 
 - First delivery locks the over, even wide/no-ball. Over ends after six legal deliveries or an early innings end. Score using total runs incl. extras: 0–5, 6–10, 11+; exact 10, adjacent 3, otherwise 0. At innings end atomically mark any still-unstarted over and its PENDING predictions VOID with zero points. Exclude VOID from ranking. Settle started overs from PENDING only, record status and points, so replay/retry cannot double-award. Leaderboard initially aggregates settled predictions rather than incrementing a second stored points counter.
 - Chat validates identity/text, atomically consumes rate limit (5 attempts/10 s rolling window per fan), moderates, persists approved message and only then broadcasts. Abusive -> 422; unavailable moderation -> 503 (fail closed); sixth attempt -> 429. Attempts including abusive text count against limiter. Initial in-memory limiter is reset on process restart and is not globally correct across instances.
 - Do not hold DB transactions while calling AI.
+
+### Chat delivery
+
+A validated POST consumes a rolling-window slot synchronously before any AI call. The Cloudflare request has a five-second abort deadline and runs independently of the simulator queue. After a strict allow decision, read the current cycle, persist one message with majority write concern and send its public fields through the same match room. Chat has no ball sequence. The chat index orders by match, descending createdAt and descending ObjectId to break ties. A client on the latest page refreshes that page on live chat or replay completion. Replaying sockets recover chat through history. The client renders names and bodies as React text.
 
 ## 6. AI boundaries
 

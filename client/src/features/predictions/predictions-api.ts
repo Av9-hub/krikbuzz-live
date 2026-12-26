@@ -24,6 +24,7 @@ export const predictionsApi = api.injectEndpoints({
             data.lastSeq,
             () => {},
             () => dispatch(api.util.invalidateTags(["Leaderboard"])),
+            () => dispatch(api.util.invalidateTags(["Chat"])),
           );
           await cacheEntryRemoved;
         } finally {

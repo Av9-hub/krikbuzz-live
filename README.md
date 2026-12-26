@@ -17,7 +17,7 @@ Teams and players are fictional. All match data is simulated, not actual live cr
 
 ## Technology
 
-React + Vite, TypeScript, Redux Toolkit + RTK Query, Tailwind CSS, Node.js + Express, MongoDB + Mongoose, native WebSockets (`ws`), Zod, JWT + bcrypt, Vitest + Supertest. The LLM provider and deployment services are pending feasibility checks. Redis is optional after mandatory features work.
+React + Vite, TypeScript, Redux Toolkit + RTK Query, Tailwind CSS, Node.js + Express, MongoDB + Mongoose, native WebSockets (`ws`), Zod, JWT + bcrypt, Vitest + Supertest. Cloudflare Workers AI on Workers Free is approved for chat moderation. Other AI features and deployment remain under review. Redis is optional after mandatory features work.
 
 ## Approved match centre access
 
@@ -35,7 +35,7 @@ Guests can follow live scores and WebSocket updates, replay deliveries and read 
 | Scorecard UI | Planned |
 | Module 6 | Public WebSocket broadcast and ordered replay tested locally. Browser transport ready for future scoreboard integration |
 | Module 7 | Predictions, live current-cycle standings and guest sign-in implemented locally. Browser review pending |
-| Chat, rate limit, AI moderation | Planned |
+| Module 8 | Persistent fan chat, pagination, rate limiting and Cloudflare adapter implemented. Mocked AI tests only. Live verification pending |
 | AI commentary and Ask the Match | Planned |
 | Mobile UX / accessibility | Prediction panel implemented. Full match centre and accessibility review pending |
 | Module 1 | Local build, tooling, startup and Express smoke test verified |
@@ -60,6 +60,14 @@ Connect to `ws://127.0.0.1:4000/ws?matchId=demo&since=0` without credentials. Fo
 Run `npm test -- server/src/features/matches/match-hub.test.ts --reporter=verbose --silent=false` for local measurements and replay checks.
 
 On 26 Dec 2026, 50 local clients each received all 20 consecutive commits in order. Across 1,000 receipts the median was 2.93 ms, p95 3.65 ms, p99 3.96 ms and maximum 4.16 ms. The test times each delivery from the post-commit callback to the client's message handler using one monotonic clock, real loopback sockets and a disposable MongoDB replica set. Commits were generated back to back. Public network, TLS, browser rendering and production hosting remain unverified.
+
+## Fan chat
+
+Anyone can read the latest messages and page back through older ones. Sign in to send a single line of up to 280 characters. Five valid attempts per user are allowed per rolling ten seconds, including blocked messages and failed moderation requests. Messages are public. Avoid sharing sensitive information.
+
+Moderation uses [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/get-started/rest-api/) on **Workers Free only**. Confirm the plan in Cloudflare before configuring the server. Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN (Workers AI access only) in the ignored server/.env and set CLOUDFLARE_WORKERS_FREE=true. This is an operator confirmation. The app cannot verify the billing plan. Never use a paid account. See [free limits](https://developers.cloudflare.com/workers-ai/platform/pricing/). No account is provisioned by this repository.
+
+Only message text and moderation instructions go to the model. If disabled, unavailable or over quota, posting returns 503 and history remains readable. Start the server again after config changes. Run `npm test -- server/src/features/chat` for local tests with mocked AI transport. For a live smoke check on a disposable database, submit benign, abusive and instruction-override examples. Verify 201 for benign text and 422 for blocked text, and inspect public history and socket events for approved messages only.
 
 ## Predictions
 

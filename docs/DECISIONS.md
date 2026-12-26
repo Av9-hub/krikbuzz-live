@@ -74,6 +74,10 @@ Use a single native ws hub in the HTTP process. Register before reading the majo
 
 Developer approved competition ranks (1, 1, 3) with stable user ID order. Both innings contribute to the current cycle. The client sends the optional cycleId to detect stale picks. The public leaderboard event is a refresh marker. No separate points counter or background worker. Corrected chase scoring at bucket boundaries without changing the generator.
 
+## Module 8 fan chat (27 December 2026)
+
+Developer approved Cloudflare Workers AI on Workers Free only. Selected @cf/meta/llama-3.3-70b-instruct-fp8-fast with JSON mode. Live provider verification remains pending. Keep the server disabled for moderation until free-plan confirmation and credentials are present. No fallback approval. A 280-unit single-line limit, five-second timeout and 20-message default history page are implementation choices. The single-process limiter resets on restart.
+
 ## Still pending
 
 - Over 1 has no preceding over in its innings. Test the short initialization window without slowing the stream.
@@ -93,6 +97,6 @@ Developer approved competition ranks (1, 1, 3) with stable user ID order. Both i
 | Over settlement scaling | Transactional settlement for initial workload; if heavy, approve durable background idempotent design. |
 | Multiple instances | Redis pub/sub alone is not durable; distributed rate limit, fenced simulator ownership, gap reconciliation, tested two-instance delivery required for G1. |
 | Assessment details | Preserve provided exact public contracts; verify any additional tool names and AI-assistance/submission rules on portal. |
-| UI / implementation | Layout approved. Modules 1 through 7 implemented locally. No deployment or production performance evidence. |
+| UI / implementation | Layout approved. Modules 1 through 8 implemented locally. No deployment or production performance evidence. |
 
-See [feasibility](FEASIBILITY.md) for published limits and estimates. No provider selected. Clock jitter, transaction delays and admin deliveries can raise required capacity above the three-second baseline. Test actual inter-delivery gaps separately from fan-out latency.
+See [feasibility](FEASIBILITY.md) for published limits and estimates. Commentary and Ask providers remain undecided. Clock jitter, transaction delays and admin deliveries can raise required capacity above the three-second baseline. Test actual inter-delivery gaps separately from fan-out latency.

@@ -12,7 +12,7 @@ Users, authSessions, spentTokens, matches, matchCycles, balls and overs are impl
 | balls | matchId, cycleId, seq, innings, over, batter, bowler, delivery, battingRuns, extras, totalRuns, isLegal, scoreAfter, inningsEnded, result, createdAt |
 | overs | matchId, cycleId, innings, over, totalRuns, legalBalls, status (OPEN/LOCKED/SETTLED/VOID), timestamps |
 | predictions | _id, userId, matchId, cycleId, innings, over, bucket (0-5/6-10/11+), points, status (PENDING/SETTLED/VOID), createdAt, settledAt |
-| chatMessages | _id, matchId, cycleId, userId, text, createdAt |
+| chatMessages | _id, matchId, cycleId, userId, name, text, createdAt |
 | aiJobs | _id, deterministic jobKey, type (COMMENTARY/INNINGS_SUMMARY), matchId, cycleId, ballSeq (for commentary), innings (for summary), status (PENDING/PROCESSING/COMPLETED/FAILED), attempts, nextRetryAt, leaseUntil, expiresAt (completed only), createdAt |
 
 Match state holds the minimal current snapshot for recovery. Cycle state retains both innings and player stats. Update duplicated snapshot/cycle fields in the same transaction; define one canonical computation in the cricket engine. Ball scoreAfter must contain enough context (cycle, innings, score, legal balls and transition metadata) to apply replay correctly across innings/rollover. Store compact player-stat deltas or authoritative stats snapshot as needed; agree DTO before coding. Avoid copying full rosters into every ball. Wides/no-balls increment seq but not legal balls. Use one-based innings (1,2) and over numbers (1..20); legal-ball display is separate.
@@ -45,7 +45,7 @@ erDiagram
 | predictions | userId, matchId, cycleId, innings, over | UNIQUE |
 | predictions | matchId, cycleId, innings, over, status | Settlement |
 | predictions | matchId, cycleId, status, userId | Leaderboard aggregation |
-| chatMessages | matchId, createdAt, _id | Cursor pagination |
+| chatMessages | matchId, createdAt descending, _id descending | Cursor pagination |
 | aiJobs | jobKey | UNIQUE; one job per logical output |
 | aiJobs | status, nextRetryAt | Poll ready work |
 | aiJobs | status, leaseUntil | Recover expired processing |

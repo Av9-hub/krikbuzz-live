@@ -84,7 +84,9 @@ One-based innings and over (T20). Accept N+1 throughout over N and until the fir
 ```json
 {"text":"Great batting!"}
 ```
-Approved chat is stored and a chat event broadcast; proposed 201 response includes saved message. 422 on abuse, 429 sixth attempt within rolling 10 seconds, 503 if moderation unavailable.
+Implemented POST /api/matches/:id/chat accepts only {text}. Trimmed single-line text must contain visible content and fit 280 UTF-16 units. Invalid input returns 400. A saved message returns 201 with {message:{id,name,text,createdAt}}. Abuse returns 422, a sixth valid attempt in ten seconds returns 429 and moderation failure returns 503.
+
+Public GET /api/matches/:id/chat?limit=20&before=<nextCursor> returns {messages,nextCursor} newest first across match cycles. Omit before on the first page. Limit is 1 to 50, default 20. Pass the last returned cursor unchanged until nextCursor is null. The chat event carries no seq.
 
 ```json
 {"question":"Who is the top scorer?"}
@@ -120,7 +122,7 @@ Other proposed event contracts:
 | type | Suggested data |
 | --- | --- |
 | commentary | matchId, cycleId, ballSeq (or seq reference), commentary |
-| chat | matchId, cycleId, message (id, name, text, createdAt) |
+| chat | Implemented. matchId, cycleId, message (id, name, text, createdAt) |
 | leaderboard | Implemented refresh marker with matchId and cycleId after over start or settlement. Refetch on replay_complete too. |
 | prediction_locked | matchId, cycleId, innings, over |
 | innings_summary | matchId, cycleId, innings, highlights |
@@ -133,7 +135,7 @@ Non-ball events do not consume ball seq or advance the ball cursor. Client must 
 
 - GET /api/auth/me — authenticated identity.
 - GET /api/matches/:id — consistent current snapshot including lastSeq, recent balls, stats and prediction window.
-- GET /api/matches/:id/chat — paginated chat history.
+- GET /api/matches/:id/chat — implemented paginated chat history.
 - GET /api/matches/:id/predictions/me — authenticated user's predictions.
 - GET /api/matches/:id/history — paginated older balls (separate from complete required replay endpoint).
 

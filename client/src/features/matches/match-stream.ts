@@ -1,5 +1,6 @@
 ﻿import type {
   LeaderboardEvent,
+  ChatEvent,
   BallEvent,
   ReplayComplete,
 } from "@krikbuzz/shared";
@@ -10,6 +11,7 @@ export function subscribeToMatch(
   since: number,
   apply: (ball: BallEvent) => void,
   refreshLeaderboard?: () => void,
+  refreshChat?: () => void,
 ) {
   let last = since;
   let stopped = false;
@@ -24,7 +26,7 @@ export function subscribeToMatch(
     socket = new WebSocket(url);
     socket.onmessage = ({ data }) => {
       if (stopped || socket.readyState !== WebSocket.OPEN) return;
-      let event: LeaderboardEvent | BallEvent | ReplayComplete;
+      let event: ChatEvent | LeaderboardEvent | BallEvent | ReplayComplete;
       try {
         event = JSON.parse(data);
       } catch {
@@ -32,6 +34,10 @@ export function subscribeToMatch(
         return;
       }
       if (!event || event.matchId !== matchId) return;
+      if (event.type === "chat") {
+        refreshChat?.();
+        return;
+      }
       if (event.type === "leaderboard") {
         refreshLeaderboard?.();
         return;
@@ -41,6 +47,7 @@ export function subscribeToMatch(
         else {
           retryMs = 500;
           refreshLeaderboard?.();
+          refreshChat?.();
         }
         return;
       }

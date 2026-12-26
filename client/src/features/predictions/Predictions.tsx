@@ -1,3 +1,4 @@
+import { Chat } from "../chat/Chat";
 import { useState } from "react";
 import { useSelector } from "react-redux";
 import type { Bucket, PredictionWindow } from "@krikbuzz/shared";
@@ -29,7 +30,7 @@ function Login() {
         );
       }}
     >
-      <p>Sign in, then choose a bucket for the open over.</p>
+      <p>Sign in to chat or predict.</p>
       {signup && (
         <input
           className="rounded bg-slate-800 p-3"
@@ -125,7 +126,7 @@ export function Predictions() {
   const user = useSelector(
     (s: ReturnType<typeof store.getState>) => s.auth?.user,
   );
-  const [prompt, setPrompt] = useState(false);
+  const [prompt, setPrompt] = useState<"chat" | "predict" | null>(null);
   const [session, logout] = api.useSessionMutation();
   return (
     <main className="min-h-screen bg-slate-950 px-5 py-10 text-white">
@@ -138,7 +139,7 @@ export function Predictions() {
             <button
               className="underline"
               onClick={() => {
-                setPrompt(false);
+                setPrompt(null);
                 void session({ action: "logout" });
               }}
             >
@@ -172,12 +173,12 @@ export function Predictions() {
                     ].join("-")}
                     open={data.open}
                     userId={user?.id}
-                    login={() => setPrompt(true)}
+                    login={() => setPrompt("predict")}
                   />
                 ) : (
                   <p>Predictions reopen next innings.</p>
                 )}
-                {prompt && !user && <Login />}
+                {prompt === "predict" && !user && <Login />}
               </section>
               <section className="rounded-2xl bg-slate-900 p-5">
                 <h2 className="mb-3 text-xl font-bold">Leaderboard</h2>
@@ -213,6 +214,13 @@ export function Predictions() {
               </section>
             </div>
           </>
+        )}
+        <Chat signedIn={!!user} login={() => setPrompt("chat")} />
+        {prompt === "chat" && !user && <Login />}
+        {prompt && !user && (
+          <button className="mt-3 underline" onClick={() => setPrompt(null)}>
+            Dismiss sign-in
+          </button>
         )}
       </div>
     </main>

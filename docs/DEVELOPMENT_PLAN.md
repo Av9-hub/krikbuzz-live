@@ -54,8 +54,9 @@ Exit: persistent demo generates correct balls continuously; evaluator-style sock
 
 - [x] Transactional over lock and duplicate protection. Test voiding unstarted overs, including submission races and retry.
 - [x] Idempotent settlement, live leaderboard data and UI.
-- [ ] Persistent realtime chat; sliding window limiter; AI moderation with fail-closed behavior.
-- [ ] Test chat abuse/429, provider failure.
+- [x] Persistent realtime chat; sliding window limiter; AI moderation with fail-closed behavior.
+- [x] Test chat abuse/429, provider failure with mocked AI transport.
+- [ ] Verify moderation against a live Workers Free account.
 - [ ] Verify initial production host/DB is viable; smoke deploy only after approval.
 
 Suggested commits:

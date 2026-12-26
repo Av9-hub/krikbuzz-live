@@ -66,6 +66,12 @@ Codex implemented prediction routes, transactional locking, settlement, public s
 
 The initial parallel test baseline hit local MongoDB startup and health timeouts. A serial retry passed 43/45 with two auth timeouts. After implementation the standard npm test passed 58/58 across eight files, including real MongoDB replica-set, Supertest and ws integration tests and a mocked browser socket test. Corrected an Express route parameter type and formatting. npm run lint, npm run format:check and npm run build (including workspace typechecks) passed. Tests and build ran outside the sandbox. No browser walkthrough, live deployment or production performance test. Developer review pending.
 
+## Module 8 fan chat (27 December 2026)
+
+Codex implemented chat persistence, HTTP endpoints, sliding-window limiting, the Cloudflare adapter, public socket events and the React panel. The developer approved Workers Free only. The server sends the message as untrusted user content with separate instructions to classify abuse and moderation overrides. Only a validated allow decision permits persistence. No external AI was called during verification.
+
+Baseline npm test passed 58/58. Serial and standard final runs passed 66/66 in nine files. Tests used a disposable MongoDB replica set, real HTTP routes and sockets, a mocked Cloudflare fetch and a simulated browser socket. They cover blocked messages, malformed decisions, unavailable service, quota errors, concurrent attempts, pagination and ball delivery during a timeout. Fixed TypeScript compatibility, schema write concern placement, fixture role typing and formatting. npm run lint, npm run format:check and npm run build including typechecks passed. Tests and build ran outside the sandbox. No configured Cloudflare credentials, real AI quality measurements, browser walkthrough or deployment. Developer review pending.
+
 ## Future entry format
 
 Add actual entries after each AI-assisted development task:
@@ -77,7 +83,7 @@ Do not claim future Codex usage has already occurred. Record accepted and reject
 
 ## AI inside the application
 
-Provider/model and deployment cost are not yet chosen. Once implemented, document provider/model, prompt boundaries, tool schemas, commentary pipeline, moderation outcomes, failures/fallback, measured throughput/cost and grounded-answer verification. Distinguish genuine LLM outputs from deterministic fallback. This runtime usage is separate from development assistance.
+Chat uses the Workers Free adapter described above. Commentary, Ask and deployment remain undecided. Once implemented, document provider/model, prompt boundaries, tool schemas, commentary pipeline, moderation outcomes, failures/fallback, measured throughput/cost and grounded-answer verification. Distinguish genuine LLM outputs from deterministic fallback. This runtime usage is separate from development assistance.
 
 ## Submission integrity
 

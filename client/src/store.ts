@@ -9,7 +9,7 @@ import {
 
 export const api = createApi({
   baseQuery,
-  tagTypes: ["Leaderboard"],
+  tagTypes: ["Leaderboard", "Chat"],
   endpoints: (build) => ({
     session: build.mutation<null, AuthCommand>({ queryFn: changeSession }),
   }),

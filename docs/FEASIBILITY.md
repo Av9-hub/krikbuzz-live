@@ -2,7 +2,7 @@
 
 ## Decision
 
-₹0 each for frontend, backend, database and every other infrastructure component. No AWS services, paid plans, purchases or automatic billing. AI must remain free unless explicitly approved later. No provider selected or provisioned. No reviewed combination has verified unattended operation through 31 January 2027.
+₹0 each for frontend, backend, database and every other infrastructure component. No AWS services, paid plans, purchases or automatic billing. AI must remain free unless explicitly approved later. Cloudflare Workers Free is approved for moderation only. No account provisioned by Codex. The [published free allocation](https://developers.cloudflare.com/workers-ai/platform/pricing/) is 10,000 neurons per day, shared across Workers AI usage. Cloudflare lists [Llama 3.3 70B](https://developers.cloudflare.com/workers-ai/models/llama-3.3-70b-instruct-fp8-fast/) with [JSON mode](https://developers.cloudflare.com/workers-ai/features/json-mode/). Actual quota consumption, classification quality and latency are unverified. The app treats provider quota errors as unavailable moderation. No reviewed combination has verified unattended operation through 31 January 2027.
 
 ## Provider comparison
 

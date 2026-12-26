@@ -1,4 +1,6 @@
 import { AuthSession, SpentToken } from "./features/auth/sessions.js";
+import { ChatMessage } from "./features/chat/chat.js";
+import { cloudflareModerator } from "./features/chat/moderation.js";
 import { User } from "./features/auth/user.js";
 import { createMatchHub } from "./features/matches/match-hub.js";
 import { once } from "node:events";
@@ -22,15 +24,19 @@ async function start() {
 
   const { PORT, CLIENT_ORIGIN, MONGODB_URI } = config.data;
   await connectDatabase(MONGODB_URI);
-  await Promise.all([User.init(), AuthSession.init(), SpentToken.init()]);
+  await Promise.all([
+    ChatMessage.init(),
+    User.init(),
+    AuthSession.init(),
+    SpentToken.init(),
+  ]);
   await initializeDemo();
   const hub = createMatchHub();
   const simulator = createSimulator(undefined, hub.publish);
-  const server = createApp(
-    CLIENT_ORIGIN,
-    config.data.JWT_SECRET,
-    simulator,
-  ).listen(PORT, "127.0.0.1");
+  const server = createApp(CLIENT_ORIGIN, config.data.JWT_SECRET, simulator, {
+    moderate: cloudflareModerator(config.data),
+    publish: hub.publishChat,
+  }).listen(PORT, "127.0.0.1");
   server.on("upgrade", hub.upgrade);
   await once(server, "listening");
   const stop = simulator.start();
