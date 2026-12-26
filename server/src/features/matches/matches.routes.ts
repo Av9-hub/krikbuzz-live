@@ -1,5 +1,6 @@
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { predictionRouter } from "../predictions/predictions.routes.js";
 import { Router } from "express";
 
 import { authenticate, requireRole } from "../auth/authorization.js";
@@ -36,6 +37,7 @@ export function matchRouter(
     res.set("Cache-Control", "no-store");
     next();
   });
+  router.use(predictionRouter(secret));
   router.get("/", async (_req, res) => {
     res.json({ matches: await listMatches() } satisfies MatchesResponse);
   });

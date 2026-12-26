@@ -1,4 +1,5 @@
 import type { MatchBall } from "@krikbuzz/shared";
+import { Prediction, settlePredictions } from "../predictions/predictions.js";
 import mongoose, { type ClientSession } from "mongoose";
 import {
   applyDelivery,
@@ -25,6 +26,7 @@ export async function initializeDemo() {
     MatchCycle.init(),
     Ball.init(),
     Over.init(),
+    Prediction.init(),
   ]);
   await mongoose.connection.transaction(async (session) => {
     if (await Match.exists({ _id: matchId }).session(session)) return;
@@ -52,7 +54,14 @@ async function updateOver(
     },
     { session, returnDocument: "before" },
   ).orFail();
+  if (finished)
+    await settlePredictions(key, previous.totalRuns + totalRuns, session);
   if (inningsEnded) {
+    await Prediction.updateMany(
+      { matchId, cycleId, innings, over: { $gt: over }, status: "PENDING" },
+      { status: "VOID", points: 0, settledAt: new Date() },
+      { session },
+    );
     await Over.updateMany(
       { matchId, cycleId, innings, status: "OPEN" },
       { status: "VOID" },
@@ -63,6 +72,7 @@ async function updateOver(
   } else if (previous.status === "OPEN" && over < 20) {
     await new Over({ ...key, over: over + 1 }).save({ session });
   }
+  return finished || previous.status === "OPEN";
 }
 
 async function commitDelivery(generate: typeof generateDelivery) {
@@ -101,7 +111,7 @@ async function commitDelivery(generate: typeof generateDelivery) {
       { session },
     );
     if (!updated.matchedCount) throw new Error("Missing active cycle");
-    await updateOver(ball, inningsEnded, session);
+    const refresh = await updateOver(ball, inningsEnded, session);
     if (completed) await startCycle(state, session);
     const record = {
       matchId,
@@ -110,20 +120,20 @@ async function commitDelivery(generate: typeof generateDelivery) {
       result: completed?.result,
     };
     await new Ball(record).save({ session });
-    return record;
+    return { record, refresh };
   }, transactionOptions);
 }
 
 export function createSimulator(
   generate = generateDelivery,
-  publish?: (ball: MatchBall) => void,
+  publish?: (ball: MatchBall, refresh: boolean) => void,
 ) {
   let pending = Promise.resolve();
   function simulate() {
     const task = pending.then(async () => {
-      const ball = await commitDelivery(generate);
+      const { record: ball, refresh } = await commitDelivery(generate);
       // Publish once, outside MongoDB retries and before the next queued delivery.
-      publish?.(ball);
+      publish?.(ball, refresh);
       return ball;
     });
     // The caller sees failures, but a failed write must not block later ticks.

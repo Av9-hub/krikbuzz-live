@@ -113,11 +113,20 @@ export function applyDelivery(match: Match, delivery: Delivery) {
   const noBall = typeof delivery === "object";
   const isLegal = delivery !== "wide" && !noBall;
   const extras = isLegal ? 0 : 1;
-  const battingRuns = noBall
+  let battingRuns = noBall
     ? delivery.noBall
     : typeof delivery === "number"
       ? delivery
       : 0;
+  // The penalty can win the chase before the hit. Otherwise only boundaries
+  // count in full once the winning run would have been completed.
+  if (match.target !== null) {
+    const needed = match.target - innings.runs - extras;
+    if (needed === 0) battingRuns = 0;
+    else if (needed === 1 && (battingRuns === 2 || battingRuns === 3))
+      battingRuns = 1;
+    else if (needed === 2 && battingRuns === 3) battingRuns = 2;
+  }
   const totalRuns = battingRuns + extras;
 
   if (delivery === "wicket" && innings.freeHit)
@@ -153,7 +162,11 @@ export function applyDelivery(match: Match, delivery: Delivery) {
     over,
     batter: batter.name,
     bowler: bowler.name,
-    delivery,
+    delivery: noBall
+      ? { noBall: battingRuns }
+      : typeof delivery === "number"
+        ? battingRuns
+        : delivery,
     isLegal,
     battingRuns,
     extras,

@@ -70,10 +70,14 @@ Opening the match centre, reconnecting or reaching token expiry must leave publi
 
 Use a single native ws hub in the HTTP process. Register before reading the majority-committed sequence. Replay the full ordered range, drain buffered commits and switch to live synchronously. Ignore duplicates and close on gaps so reconnect can recover from MongoDB. The replay_complete control message is a project extension. Only balls advance the cursor. Keep connections independent of authentication and reserve prediction work for separate approval.
 
+## Module 7 predictions (27 December 2026)
+
+Developer approved competition ranks (1, 1, 3) with stable user ID order. Both innings contribute to the current cycle. The client sends the optional cycleId to detect stale picks. The public leaderboard event is a refresh marker. No separate points counter or background worker. Corrected chase scoring at bucket boundaries without changing the generator.
+
 ## Still pending
 
 - Over 1 has no preceding over in its innings. Test the short initialization window without slowing the stream.
-- API response fields/status codes beyond the supplied contract, cycleId optional client assertion, supporting API paths, event shapes.
+- API response fields/status codes beyond the supplied contract, supporting API paths and event shapes outside implemented modules.
 - Completed commentary job TTL 24 hours; retain all ball records.
 - Ball stats payload format and detailed screen controls still open.
 
@@ -89,6 +93,6 @@ Use a single native ws hub in the HTTP process. Register before reading the majo
 | Over settlement scaling | Transactional settlement for initial workload; if heavy, approve durable background idempotent design. |
 | Multiple instances | Redis pub/sub alone is not durable; distributed rate limit, fenced simulator ownership, gap reconciliation, tested two-instance delivery required for G1. |
 | Assessment details | Preserve provided exact public contracts; verify any additional tool names and AI-assistance/submission rules on portal. |
-| UI / implementation | Layout approved. Modules 1–5 implemented locally. No deployed features or performance evidence. |
+| UI / implementation | Layout approved. Modules 1 through 7 implemented locally. No deployment or production performance evidence. |
 
 See [feasibility](FEASIBILITY.md) for published limits and estimates. No provider selected. Clock jitter, transaction delays and admin deliveries can raise required capacity above the three-second baseline. Test actual inter-delivery gaps separately from fan-out latency.

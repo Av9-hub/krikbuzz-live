@@ -1,10 +1,15 @@
-﻿import type { BallEvent, ReplayComplete } from "@krikbuzz/shared";
+﻿import type {
+  LeaderboardEvent,
+  BallEvent,
+  ReplayComplete,
+} from "@krikbuzz/shared";
 
 // Start from the snapshot cursor. Only advance after the consumer applies a ball.
 export function subscribeToMatch(
   matchId: string,
   since: number,
   apply: (ball: BallEvent) => void,
+  refreshLeaderboard?: () => void,
 ) {
   let last = since;
   let stopped = false;
@@ -19,7 +24,7 @@ export function subscribeToMatch(
     socket = new WebSocket(url);
     socket.onmessage = ({ data }) => {
       if (stopped || socket.readyState !== WebSocket.OPEN) return;
-      let event: BallEvent | ReplayComplete;
+      let event: LeaderboardEvent | BallEvent | ReplayComplete;
       try {
         event = JSON.parse(data);
       } catch {
@@ -27,9 +32,16 @@ export function subscribeToMatch(
         return;
       }
       if (!event || event.matchId !== matchId) return;
+      if (event.type === "leaderboard") {
+        refreshLeaderboard?.();
+        return;
+      }
       if (event.type === "replay_complete") {
         if (event.lastSeq !== last) socket.close();
-        else retryMs = 500;
+        else {
+          retryMs = 500;
+          refreshLeaderboard?.();
+        }
         return;
       }
       if (event.type !== "ball" || event.seq <= last) return;

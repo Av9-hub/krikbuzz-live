@@ -1,6 +1,6 @@
 # Krikbuzz Live — Architecture
 
-**Status:** Modules 1–6 through public WebSocket replay implemented locally. Scoreboard UI, predictions, chat and AI remain planned. See [decisions](docs/DECISIONS.md) for open issues.
+**Status:** Modules 1–6 and Module 7 predictions implemented locally. Scoreboard UI, chat and AI remain planned. See [decisions](docs/DECISIONS.md) for open issues.
 
 ## 1. System overview
 
@@ -51,7 +51,7 @@ Cookie changes run in a tab-local queue and use Web Locks across supporting tabs
 
 The server checks the session and current database role on protected calls. A fan session cannot gain admin access on promotion. A new admin login is required. Browser refresh and logout require a trusted Origin and custom header in addition to the strict cookie. CORS allows credentials only for CLIENT_ORIGIN.
 
-The approved design keeps match reads, replay and WebSocket subscriptions public. The client prompts guests only when they try to submit a prediction, post chat or use Ask the Match. These planned routes will enforce fan or admin access on the server. Token expiry must leave the public feed connected.
+The approved design keeps match reads, replay and WebSocket subscriptions public. The client prompts guests only when they try to submit a prediction, post chat or use Ask the Match. Prediction submission enforces fan or admin access. Chat and Ask remain planned. Token expiry must leave the public feed connected.
 
 ### Current module boundaries
 
@@ -88,12 +88,12 @@ Startup awaits indexes and initializes the match, cycle and opening over togethe
 
 HTTP replay streams one JSON envelope from an ordered MongoDB cursor in batches of 250, ending at the sequence captured when the request started. An interrupted response must be retried from the last applied sequence. No background history cache or replay limit.
 
-### Publication and planned prediction integration
+### Publication and prediction integration
 
 1. Read authoritative prior state; prepare the next validated delivery.
-2. In one MongoDB transaction, update the current match/cycle state and player stats, insert the unique next ball, update/lock its over and create the durable commentary job. Complete over settlement as needed. Where the same document is modified by concurrent prediction/ball transactions, retry conflicts and recheck state.
+2. In one MongoDB transaction, update the current match/cycle state and player stats, insert the unique next ball, update/lock its over and settle or void eligible predictions. The commentary job is planned. Complete over settlement as needed. Where the same document is modified by concurrent prediction/ball transactions, retry conflicts and recheck state.
 3. After majority-acknowledged commit, broadcast the ball promptly (before AI).
-4. Run commentary asynchronously, save and emit a commentary event referencing the original sequence.
+4. Planned AI work will run commentary asynchronously, save and emit a commentary event referencing the original sequence.
 
 Settle small per-over prediction workloads transactionally with the committed over result; if settlement workload threatens live latency, change to durable idempotent background settlement in a separate approved design (not silently skip settlement). No external calls or WebSocket sends inside a retryable transaction callback.
 
@@ -140,8 +140,12 @@ Single instance gives crash recovery, not high availability. MongoDB transaction
 
 ## 5. Concurrency and fairness
 
+Module 7 pins the match cycle before submission retries. Each attempt increments predictionCount only on an OPEN over in the same transaction as the unique insert. A conflicting delivery changes that over to LOCKED, SETTLED or VOID. A retry cannot silently move the prediction to another cycle. Winning runs stop at the target for running outcomes. A no-ball penalty can end the chase before the hit, otherwise boundaries count in full.
+
+The public leaderboard reads the cycle, open over and grouped settled points in one snapshot. The hub signals a leaderboard refresh after a committed first delivery or over end. RTK Query also refreshes after replay completion, so markers need no replay history. Only ball events advance the cursor.
+
 - Unique normalized email; unique ball stream sequence; unique prediction on user/cycle/innings/over.
-- Prediction submission creates the record and performs a conditional write to the same over-state document used by the first-delivery lock, in a transaction. A read-only check is insufficient; contention must resolve before insert. Check active cycle/target over again on retry. One prediction per fan, no edits after submission.
+- Prediction submission creates the record and performs a conditional write to the same over-state document used by the first-delivery lock, in a transaction. A read-only check is insufficient; contention must resolve before insert. Recheck the pinned over on retry. One prediction per fan, no edits after submission.
 - First delivery locks the over, even wide/no-ball. Over ends after six legal deliveries or an early innings end. Score using total runs incl. extras: 0–5, 6–10, 11+; exact 10, adjacent 3, otherwise 0. At innings end atomically mark any still-unstarted over and its PENDING predictions VOID with zero points. Exclude VOID from ranking. Settle started overs from PENDING only, record status and points, so replay/retry cannot double-award. Leaderboard initially aggregates settled predictions rather than incrementing a second stored points counter.
 - Chat validates identity/text, atomically consumes rate limit (5 attempts/10 s rolling window per fan), moderates, persists approved message and only then broadcasts. Abusive -> 422; unavailable moderation -> 503 (fail closed); sixth attempt -> 429. Attempts including abusive text count against limiter. Initial in-memory limiter is reset on process restart and is not globally correct across instances.
 - Do not hold DB transactions while calling AI.

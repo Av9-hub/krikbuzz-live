@@ -52,10 +52,10 @@ Exit: persistent demo generates correct balls continuously; evaluator-style sock
 
 ## Day 3 — Dec 24: Predictions, chat and leaderboard
 
-- [ ] Transactional over lock and duplicate protection. Test voiding unstarted overs, including submission races and retry.
-- [ ] Idempotent settlement, live leaderboard data and UI.
+- [x] Transactional over lock and duplicate protection. Test voiding unstarted overs, including submission races and retry.
+- [x] Idempotent settlement, live leaderboard data and UI.
 - [ ] Persistent realtime chat; sliding window limiter; AI moderation with fail-closed behavior.
-- [ ] Test concurrent submission vs lock, duplicate, settlement retry, chat abuse/429, provider failure.
+- [ ] Test chat abuse/429, provider failure.
 - [ ] Verify initial production host/DB is viable; smoke deploy only after approval.
 
 Suggested commits:

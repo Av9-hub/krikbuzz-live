@@ -42,16 +42,16 @@ erDiagram
 | balls | matchId, seq | UNIQUE; ascending replay and high-water retrieval |
 | balls | matchId, cycleId, innings, over, seq | Over history |
 | overs | matchId, cycleId, innings, over | UNIQUE; lock coordination |
-| predictions | userId, cycleId, innings, over | UNIQUE |
-| predictions | cycleId, innings, over, status | Settlement |
-| predictions | cycleId, status, userId | Leaderboard aggregation |
+| predictions | userId, matchId, cycleId, innings, over | UNIQUE |
+| predictions | matchId, cycleId, innings, over, status | Settlement |
+| predictions | matchId, cycleId, status, userId | Leaderboard aggregation |
 | chatMessages | matchId, createdAt, _id | Cursor pagination |
 | aiJobs | jobKey | UNIQUE; one job per logical output |
 | aiJobs | status, nextRetryAt | Poll ready work |
 | aiJobs | status, leaseUntil | Recover expired processing |
 | aiJobs | expiresAt | TTL expireAfterSeconds=0, set only on completed jobs |
 
-The _id index on matches identifies the stream. Create indexes before serving prediction/auth requests; do not rely solely on app checks. Ensure cycleId is globally unique if matchId is omitted from a compound index.
+The over predictionCount is incremented transactionally to serialize submissions with lock and void writes. The _id index on matches identifies the stream. Create indexes before serving prediction/auth requests; do not rely solely on app checks. Ensure cycleId is globally unique if matchId is omitted from a compound index.
 
 For replay: find {matchId: "demo", seq: {$gt: since}}, sort seq ascending; apply a captured upper bound for socket replay. Verify index use with explain during development.
 

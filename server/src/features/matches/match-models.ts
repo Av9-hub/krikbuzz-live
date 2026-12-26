@@ -62,6 +62,7 @@ const overSchema = new Schema(
   {
     ...overKey,
     totalRuns: { type: Number, default: 0 },
+    predictionCount: { type: Number, default: 0 },
     legalBalls: { type: Number, default: 0 },
     status: {
       type: String,

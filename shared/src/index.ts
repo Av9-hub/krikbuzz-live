@@ -15,3 +15,4 @@ export interface AuthResponse {
 }
 
 export type * from "./matches.js";
+export type * from "./predictions.js";

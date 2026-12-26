@@ -29,15 +29,15 @@ Guests can follow live scores and WebSocket updates, replay deliveries and read 
 | --- | --- |
 | Requirements, architecture, database and API design | Documented; pending implementation review |
 | Module 2 | MongoDB transaction check, HTTP middleware, health and shutdown verified locally |
-| Module 3 | Signup, login, rotating sessions, logout, role checks and RTK Query renewal implemented. Auth forms pending |
+| Module 3 | Signup, login, rotating sessions, logout, role checks and RTK Query renewal implemented. Prediction panel includes guest sign-in and signup |
 | Module 4 | In-memory T20 scoring, player stats, results and cycle rollover implemented |
 | Module 5 | Persistent demo simulator, match list, ball replay and admin simulation implemented locally |
 | Scorecard UI | Planned |
 | Module 6 | Public WebSocket broadcast and ordered replay tested locally. Browser transport ready for future scoreboard integration |
-| Predictions and leaderboard | Planned |
+| Module 7 | Predictions, live current-cycle standings and guest sign-in implemented locally. Browser review pending |
 | Chat, rate limit, AI moderation | Planned |
 | AI commentary and Ask the Match | Planned |
-| Mobile UX / accessibility | Single mobile-first match centre approved, implementation pending |
+| Mobile UX / accessibility | Prediction panel implemented. Full match centre and accessibility review pending |
 | Module 1 | Local build, tooling, startup and Express smoke test verified |
 | Hosting and deployment | Planned / not verified |
 | Redis and AI innings summary | Optional, not implemented |
@@ -60,6 +60,10 @@ Connect to `ws://127.0.0.1:4000/ws?matchId=demo&since=0` without credentials. Fo
 Run `npm test -- server/src/features/matches/match-hub.test.ts --reporter=verbose --silent=false` for local measurements and replay checks.
 
 On 26 Dec 2026, 50 local clients each received all 20 consecutive commits in order. Across 1,000 receipts the median was 2.93 ms, p95 3.65 ms, p99 3.96 ms and maximum 4.16 ms. The test times each delivery from the post-commit callback to the client's message handler using one monotonic clock, real loopback sockets and a disposable MongoDB replica set. Commits were generated back to back. Public network, TLS, browser rendering and production hosting remain unverified.
+
+## Predictions
+
+Open the demo and select a run bucket. Guests sign in or register, then choose again for the currently open over. Fans and admins get one pick per over. The first delivery locks it, including a wide or no-ball. Runs include extras. Exact picks earn 10, adjacent picks 3 and all others 0. The public table updates after settlement and resets when a new cycle begins. Ties share rank (1, 1, 3).
 
 ## Setup
 

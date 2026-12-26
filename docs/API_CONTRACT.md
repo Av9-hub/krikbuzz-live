@@ -77,7 +77,7 @@ Integer since >= 0, exclusive lower bound. Omitted since defaults to 0. Snapshot
 {"innings":1,"over":9,"bucket":"6-10"}
 ```
 
-One-based innings and over (T20). Accept N+1 throughout over N and until the first delivery of N+1, including a wide or no-ball. Open over 1 at innings initialization. Void predictions for any over that never starts, awarding no points. Backend binds current cycle, and validates that the requested next over is OPEN in the authoritative state. Optional cycleId may be accepted to reject a stale UI at rollover; never require it for contractual tests. 201 on success (proposed); 409 if duplicate/locked/stale cycle. The leaderboard initially returns proposed envelope `{"leaderboard":[{"userId":"...","name":"Fan","points":10,"rank":1}]}` sorted by points desc, stable tie ordering. Confirm any additional evaluator format requirements before implementation.
+One-based innings and over (T20). Accept N+1 throughout over N and until the first delivery of N+1, including a wide or no-ball. Open over 1 at innings initialization. Void predictions for any over that never starts, awarding no points. Backend binds current cycle, and validates that the requested next over is OPEN in the authoritative state. Optional cycleId is accepted to reject a stale UI at rollover; never require it for contractual tests. 201 returns {prediction: {matchId,cycleId,innings,over,bucket}} and 409 if duplicate/locked/stale cycle. The implemented public leaderboard includes cycleId, lastSeq and open (null or {cycleId,innings,over}) alongside `{"leaderboard":[{"userId":"...","name":"Fan","points":10,"rank":1}]}` sorted by points desc, stable tie ordering. Equal points share rank with user ID ascending.
 
 ### Chat / Ask
 
@@ -121,7 +121,7 @@ Other proposed event contracts:
 | --- | --- |
 | commentary | matchId, cycleId, ballSeq (or seq reference), commentary |
 | chat | matchId, cycleId, message (id, name, text, createdAt) |
-| leaderboard | matchId, cycleId, leaderboard or invalidation marker |
+| leaderboard | Implemented refresh marker with matchId and cycleId after over start or settlement. Refetch on replay_complete too. |
 | prediction_locked | matchId, cycleId, innings, over |
 | innings_summary | matchId, cycleId, innings, highlights |
 | match_completed | matchId, cycleId, result |

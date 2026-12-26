@@ -1,6 +1,11 @@
 ﻿import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
-import type { BallEvent, MatchBall, ReplayComplete } from "@krikbuzz/shared";
+import type {
+  LeaderboardEvent,
+  BallEvent,
+  MatchBall,
+  ReplayComplete,
+} from "@krikbuzz/shared";
 import { WebSocket, WebSocketServer } from "ws";
 import { cursor, lastSequence, replayCursor } from "./matches.queries.js";
 
@@ -127,10 +132,17 @@ export function createMatchHub(heartbeatMs = 30000) {
     });
   }
 
-  function publish(ball: MatchBall) {
+  function publish(ball: MatchBall, refresh = false) {
     const room = rooms.get(ball.matchId);
     if (!room) return;
     const message = encode(ball);
+    const update = refresh
+      ? JSON.stringify({
+          type: "leaderboard",
+          matchId: ball.matchId,
+          cycleId: ball.result ? ball.cycleId + 1 : ball.cycleId,
+        } satisfies LeaderboardEvent)
+      : null;
     for (const client of room) {
       if (
         client.socket.readyState !== WebSocket.OPEN ||
@@ -141,7 +153,8 @@ export function createMatchHub(heartbeatMs = 30000) {
         client.pending.set(ball.seq, message);
         if (client.pending.size > 512)
           client.socket.close(1013, "Replay backlog");
-      } else send(client, ball.seq, message);
+      } else if (send(client, ball.seq, message) && update)
+        client.socket.send(update);
     }
   }
 

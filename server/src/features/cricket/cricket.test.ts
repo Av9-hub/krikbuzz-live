@@ -139,3 +139,20 @@ test("level scores keep the chase alive until the last wicket or winning boundar
   });
   expect(win.completed?.second.runs).toBe(10);
 });
+
+test("a winning no-ball penalty precedes running runs and boundaries", () => {
+  const chase = play(applyDelivery(createMatch(), 1).state, 10, "wicket");
+  const level = applyDelivery(chase, 1).state;
+  const win = applyDelivery(level, { noBall: 6 });
+  expect(win.ball).toMatchObject({
+    delivery: { noBall: 0 },
+    battingRuns: 0,
+    extras: 1,
+    totalRuns: 1,
+  });
+  expect(win.completed?.second.batters[1]).toMatchObject({ runs: 0, sixes: 0 });
+  expect(win.completed?.second.bowlers[0].runs).toBe(2);
+  expect(applyDelivery(chase, { noBall: 3 }).ball.totalRuns).toBe(2);
+  expect(applyDelivery(chase, { noBall: 6 }).ball.totalRuns).toBe(7);
+  expect(applyDelivery(level, 3).ball.delivery).toBe(1);
+});

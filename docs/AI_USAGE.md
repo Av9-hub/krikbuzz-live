@@ -60,6 +60,12 @@ Codex implemented the public ws hub, post-commit publishing, ordered replay, bro
 
 `npm run typecheck`, `npm run lint` and `npm run format:check` passed. The sandbox denied Vite configuration access, then `npm run build` passed outside it. No live deployment, production latency claim, scoreboard integration or prediction work. Developer review pending.
 
+## Module 7 predictions and leaderboard (27 December 2026)
+
+Codex implemented prediction routes, transactional locking, settlement, public standings, WebSocket invalidation and the React panel with sign-in. Corrected winning runs and no-ball penalties affecting bucket totals. Developer chose shared ranks with stable user ID order.
+
+The initial parallel test baseline hit local MongoDB startup and health timeouts. A serial retry passed 43/45 with two auth timeouts. After implementation the standard npm test passed 58/58 across eight files, including real MongoDB replica-set, Supertest and ws integration tests and a mocked browser socket test. Corrected an Express route parameter type and formatting. npm run lint, npm run format:check and npm run build (including workspace typechecks) passed. Tests and build ran outside the sandbox. No browser walkthrough, live deployment or production performance test. Developer review pending.
+
 ## Future entry format
 
 Add actual entries after each AI-assisted development task:
