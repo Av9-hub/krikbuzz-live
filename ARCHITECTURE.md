@@ -1,6 +1,6 @@
 # Krikbuzz Live — Architecture
 
-**Status:** Modules 1–5 through transactional simulation and HTTP replay implemented locally. WebSockets, predictions, chat and AI remain planned. See [decisions](docs/DECISIONS.md) for open issues.
+**Status:** Modules 1–6 through public WebSocket replay implemented locally. Scoreboard UI, predictions, chat and AI remain planned. See [decisions](docs/DECISIONS.md) for open issues.
 
 ## 1. System overview
 
@@ -60,7 +60,7 @@ client/src/                   React entry point and Redux store with RTK Query
 server/src/                   Express setup, database connection, config and commands
 server/src/features/auth/     Routes, credential service, user model and authorization
 server/src/features/cricket/  Pure scoring and separate delivery generator
-server/src/features/matches/  Routes, read queries, models and transactional simulator
+server/src/features/matches/  Routes, queries, models, transactional simulator and match hub
 shared/src/                   Public health, auth and match types
 docs/                         Requirements, API, DB, plan, decisions and AI log
 ```
@@ -88,7 +88,7 @@ Startup awaits indexes and initializes the match, cycle and opening over togethe
 
 HTTP replay streams one JSON envelope from an ordered MongoDB cursor in batches of 250, ending at the sequence captured when the request started. An interrupted response must be retried from the last applied sequence. No background history cache or replay limit.
 
-### Planned publication and prediction integration
+### Publication and planned prediction integration
 
 1. Read authoritative prior state; prepare the next validated delivery.
 2. In one MongoDB transaction, update the current match/cycle state and player stats, insert the unique next ball, update/lock its over and create the durable commentary job. Complete over settlement as needed. Where the same document is modified by concurrent prediction/ball transactions, retry conflicts and recheck state.
@@ -99,7 +99,11 @@ Settle small per-over prediction workloads transactionally with the committed ov
 
 ## 3. Realtime and recovery
 
-Native `ws`, endpoint `/ws?matchId=demo&since=<seq>`. Match-scoped connection registry. No per-fan DB query for live fan-out. Serialize once per broadcast where possible.
+Native `ws`, endpoint `/ws?matchId=demo&since=<seq>`. Match-scoped connection registry. No per-fan DB query for live fan-out. The simulator calls the hub synchronously after the majority-acknowledged transaction returns and before the next queued write. Timer ticks and admin HTTP commands both use this path. Each live event is serialized once. The hub ignores cookies and never consults auth state.
+
+The hub allows 512 distinct pending live sequences per replay and checks for a 1 MiB outgoing backlog before each ball. Overflow disconnects that subscriber. Historical replay itself has no delivery cap. A ping every 30 seconds checks liveness. Missing the next pong causes termination. Shutdown stops upgrades and heartbeats, sends close code 1001 and gives sockets two seconds to close before termination. MongoDB disconnect waits for the hub and queued writes.
+
+The browser transport in `client/src/features/matches/match-stream.ts` takes a snapshot cursor and a synchronous application callback. It ignores duplicates, closes on gaps and reconnects from the last applied sequence with exponential backoff and jitter. It is independent of auth and awaits integration with the scoreboard UI.
 
 ```mermaid
 sequenceDiagram

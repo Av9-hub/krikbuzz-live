@@ -42,7 +42,7 @@ Implemented locally. Signup returns 201 and login returns 200. Signup ignores su
 
 ### Module 5 HTTP behavior
 
-The public match list returns {matches:[...]} with id, numeric cycleId, lastSeq, innings, status, target and score. Replay defaults to since=0, rejects invalid or duplicate cursors with 400 and returns 404 for unknown matches. Each delivery includes the engine outcome, scoreAfter and inningsEnded, plus the result on match completion. Admin simulate returns 200 with {ball:...} after commit, 401 without valid authentication, 403 for a fan and 404 for an unknown match with valid admin access. WebSocket examples remain proposals.
+The public match list returns {matches:[...]} with id, numeric cycleId, lastSeq, innings, status, target and score. Replay defaults to since=0, rejects invalid or duplicate cursors with 400 and returns 404 for unknown matches. Each delivery includes the engine outcome, scoreAfter and inningsEnded, plus the result on match completion. Admin simulate returns 200 with {ball:...} after commit, 401 without valid authentication, 403 for a fan and 404 for an unknown match with valid admin access. WebSocket ball delivery and replay completion are implemented locally.
 
 ### Get matches / snapshot
 
@@ -95,6 +95,8 @@ Required success/refusal shape: `{"answer":"This information is not available in
 
 `/ws?matchId=demo&since=105` on the backend; use wss in production. Public read-only match subscription, so evaluator clients and guests can follow without login. No client chat/prediction mutation through WebSocket; REST bearer auth for commands.
 
+Both query parameters are required exactly once. The only active match is `demo`. Use a non-negative safe integer for `since`. Malformed subscriptions and unknown matches return HTTP 400 before upgrade. A cursor beyond the committed sequence or a client data message closes the socket with 1008. Start with `since=0` for full history or pass the last applied sequence. A gap or failed replay closes with 1011. Reconnect without advancing the cursor.
+
 Each replayed and live delivery is one JSON message (not a batch wrapper), with exact mandatory `type: "ball"` and increasing integer `seq`.
 
 ```json
@@ -111,7 +113,7 @@ Each replayed and live delivery is one JSON message (not a batch wrapper), with 
 }
 ```
 
-Ball DTO includes full required scoring data, player/stat deltas or snapshot and transition metadata as defined in shared types. Distinguish delivery innings from state after innings/cycle transition.
+The example is abbreviated. The full event is the shared BallEvent, containing MatchBall fields and the ball discriminator. A separate `{"type":"replay_complete","matchId":"demo","lastSeq":106}` follows historical and buffered balls, even when there is no backlog. It never consumes a sequence. Distinguish delivery innings from state after innings/cycle transition.
 
 Other proposed event contracts:
 
@@ -124,7 +126,6 @@ Other proposed event contracts:
 | innings_summary | matchId, cycleId, innings, highlights |
 | match_completed | matchId, cycleId, result |
 | match_started | matchId, cycleId, initial snapshot |
-| replay_complete | matchId, lastSeq |
 
 Non-ball events do not consume ball seq or advance the ball cursor. Client must reconcile non-ball state on reconnect. A replay_complete marker signals completion; ensure it is not emitted before buffered balls have been drained and transition to live is ordered.
 

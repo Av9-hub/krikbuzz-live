@@ -1,17 +1,16 @@
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { Router } from "express";
-import { z } from "zod";
+
 import { authenticate, requireRole } from "../auth/authorization.js";
 import type { MatchesResponse, SimulateResponse } from "@krikbuzz/shared";
-import { lastSequence, listMatches, replayCursor } from "./matches.queries.js";
+import {
+  lastSequence,
+  listMatches,
+  replayCursor,
+  cursor,
+} from "./matches.queries.js";
 import type { createSimulator } from "./simulator.js";
-
-const cursor = z
-  .string()
-  .regex(/^\d+$/)
-  .transform(Number)
-  .pipe(z.number().int().nonnegative());
 
 async function* replay(matchId: string, since: number, lastSeq: number) {
   const balls = replayCursor(matchId, since, lastSeq);

@@ -33,7 +33,7 @@ Guests can follow live scores and WebSocket updates, replay deliveries and read 
 | Module 4 | In-memory T20 scoring, player stats, results and cycle rollover implemented |
 | Module 5 | Persistent demo simulator, match list, ball replay and admin simulation implemented locally |
 | Scorecard UI | Planned |
-| WebSocket delivery and reconnect replay | Planned |
+| Module 6 | Public WebSocket broadcast and ordered replay tested locally. Browser transport ready for future scoreboard integration |
 | Predictions and leaderboard | Planned |
 | Chat, rate limit, AI moderation | Planned |
 | AI commentary and Ask the Match | Planned |
@@ -52,6 +52,14 @@ Starting the backend initializes `demo` and writes one delivery every three seco
 - `GET /api/matches` returns the score and last sequence.
 - `GET /api/matches/demo/balls?since=0` returns all deliveries. Use the last received sequence for subsequent requests.
 - `POST /api/matches/demo/simulate` with an admin bearer token queues one extra delivery. No body required.
+
+### Public WebSocket stream
+
+Connect to `ws://127.0.0.1:4000/ws?matchId=demo&since=0` without credentials. For a normal first load use the match snapshot's lastSeq. On reconnect send the last sequence applied successfully. The server sends one JSON ball per delivery, drains concurrent commits and emits a replay_complete marker before continuing live. See [wire contract](docs/API_CONTRACT.md#websocket).
+
+Run `npm test -- server/src/features/matches/match-hub.test.ts --reporter=verbose --silent=false` for local measurements and replay checks.
+
+On 26 Dec 2026, 50 local clients each received all 20 consecutive commits in order. Across 1,000 receipts the median was 2.93 ms, p95 3.65 ms, p99 3.96 ms and maximum 4.16 ms. The test times each delivery from the post-commit callback to the client's message handler using one monotonic clock, real loopback sockets and a disposable MongoDB replica set. Commits were generated back to back. Public network, TLS, browser rendering and production hosting remain unverified.
 
 ## Setup
 

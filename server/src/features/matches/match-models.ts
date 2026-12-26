@@ -1,3 +1,4 @@
+import type { MatchBall } from "@krikbuzz/shared";
 import { model, Schema } from "mongoose";
 import type { Match as MatchState } from "../cricket/cricket.js";
 
@@ -36,7 +37,7 @@ const cycleSchema = new Schema(
 cycleSchema.index({ matchId: 1, cycleId: 1 }, { unique: true });
 export const MatchCycle = model("MatchCycle", cycleSchema);
 
-const ballSchema = new Schema(
+const ballSchema = new Schema<MatchBall & { createdAt: Date }>(
   {
     ...overKey,
     seq: { type: Number, required: true, min: 1 },

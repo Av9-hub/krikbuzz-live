@@ -1,3 +1,4 @@
+import type { MatchBall } from "@krikbuzz/shared";
 import mongoose, { type ClientSession } from "mongoose";
 import {
   applyDelivery,
@@ -113,10 +114,18 @@ async function commitDelivery(generate: typeof generateDelivery) {
   }, transactionOptions);
 }
 
-export function createSimulator(generate = generateDelivery) {
+export function createSimulator(
+  generate = generateDelivery,
+  publish?: (ball: MatchBall) => void,
+) {
   let pending = Promise.resolve();
   function simulate() {
-    const task = pending.then(() => commitDelivery(generate));
+    const task = pending.then(async () => {
+      const ball = await commitDelivery(generate);
+      // Publish once, outside MongoDB retries and before the next queued delivery.
+      publish?.(ball);
+      return ball;
+    });
     // The caller sees failures, but a failed write must not block later ticks.
     pending = task.then(
       () => {},

@@ -66,6 +66,10 @@ Guests can view live scores, WebSocket updates, replay, commentary, scorecards, 
 
 Opening the match centre, reconnecting or reaching token expiry must leave public viewing uninterrupted. Keep the assessment's signup, login and Bearer contracts unchanged.
 
+## Module 6 public streaming
+
+Use a single native ws hub in the HTTP process. Register before reading the majority-committed sequence. Replay the full ordered range, drain buffered commits and switch to live synchronously. Ignore duplicates and close on gaps so reconnect can recover from MongoDB. The replay_complete control message is a project extension. Only balls advance the cursor. Keep connections independent of authentication and reserve prediction work for separate approval.
+
 ## Still pending
 
 - Over 1 has no preceding over in its innings. Test the short initialization window without slowing the stream.

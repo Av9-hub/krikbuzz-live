@@ -54,6 +54,12 @@ Codex documented the developer-approved guest, fan and admin permissions and log
 
 Codex implemented session-bound JWTs, hashed refresh rotation, revocation, auth throttling, CSRF checks and Redux/RTK Query restoration. The original Windows sandbox run of `npm test` failed to start the tsx seed process. Outside the sandbox baseline passed 27/27. The new expiry test exposed an incorrect 409 for absolute expiry. Fixed to 401. Final `npm test` passed 35/35 using isolated MongoDB, Supertest and mocked HTTP for client tests. `npm run typecheck`, `npm run build`, `npm run lint` and `npm run format:check` passed after correcting client types and formatting. No deployment, browser cookie or live WebSocket verification. Developer review pending.
 
+## Module 6 · 26 Dec 2026 IST
+
+Codex implemented the public ws hub, post-commit publishing, ordered replay, browser reconnect transport, shutdown, tests and docs. Baseline `npm test` passed 35/35. Final `npm test -- --reporter=verbose --silent=false` passed 45/45 outside the Windows sandbox. Real loopback sockets and isolated MongoDB delivered all 1,000 client-ball pairs (50 x 20). Post-commit latency in ms was 2.93 median, 3.65 p95, 3.96 p99 and 4.16 maximum. Tests paused a real cursor during a 12-ball reconnect across rollover, committed two more deliveries and checked 260-ball history separately. The slow-client byte counter and browser unit socket were simulated.
+
+`npm run typecheck`, `npm run lint` and `npm run format:check` passed. The sandbox denied Vite configuration access, then `npm run build` passed outside it. No live deployment, production latency claim, scoreboard integration or prediction work. Developer review pending.
+
 ## Future entry format
 
 Add actual entries after each AI-assisted development task:

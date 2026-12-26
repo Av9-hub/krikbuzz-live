@@ -45,3 +45,10 @@ export interface MatchBall {
 export type MatchesResponse = { matches: MatchSummary[] };
 export type SimulateResponse = { ball: MatchBall };
 export type BallsResponse = { balls: (MatchBall & { createdAt: string })[] };
+
+export type BallEvent = MatchBall & { type: "ball" };
+export interface ReplayComplete {
+  type: "replay_complete";
+  matchId: string;
+  lastSeq: number;
+}

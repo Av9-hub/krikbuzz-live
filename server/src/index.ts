@@ -1,5 +1,6 @@
 import { AuthSession, SpentToken } from "./features/auth/sessions.js";
 import { User } from "./features/auth/user.js";
+import { createMatchHub } from "./features/matches/match-hub.js";
 import { once } from "node:events";
 import mongoose from "mongoose";
 import { createApp } from "./app.js";
@@ -23,12 +24,14 @@ async function start() {
   await connectDatabase(MONGODB_URI);
   await Promise.all([User.init(), AuthSession.init(), SpentToken.init()]);
   await initializeDemo();
-  const simulator = createSimulator();
+  const hub = createMatchHub();
+  const simulator = createSimulator(undefined, hub.publish);
   const server = createApp(
     CLIENT_ORIGIN,
     config.data.JWT_SECRET,
     simulator,
   ).listen(PORT, "127.0.0.1");
+  server.on("upgrade", hub.upgrade);
   await once(server, "listening");
   const stop = simulator.start();
   console.log(`Listening on http://127.0.0.1:${PORT}`);
@@ -36,11 +39,12 @@ async function start() {
   function shutdown() {
     if (!server.listening) return;
     stop();
+    const socketsClosed = hub.close();
     const deadline = setTimeout(() => server.closeAllConnections(), 10000);
     deadline.unref();
     server.close(async () => {
       clearTimeout(deadline);
-      await simulator.drain();
+      await Promise.all([simulator.drain(), socketsClosed]);
       await mongoose.disconnect().catch(() => {
         console.error("Database shutdown failed.");
         process.exitCode = 1;

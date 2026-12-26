@@ -4,7 +4,7 @@
 
 ## Approved workspace initialization · 23 December
 
-The dates below are the original targets. Modules 1–5 implemented locally. Await developer review before further work. Reassess remaining time after each module.
+The dates below are the original targets. Modules 1–6 implemented locally. Await developer review before further work. Reassess remaining time after each module.
 
 1. Check installed Node/npm versions and compatibility, then pin versions and configure private npm workspaces for client, server and shared.
 2. Set up minimal React/Vite and Express TypeScript entry points and shared type exports. Add only foundation dependencies and one lockfile. Check ignore rules and placeholder configuration.
@@ -39,9 +39,9 @@ Exit: docs committed; runnable local foundation with proven health/auth behavior
 - [x] Pure cricket engine, legal balls and stats, innings and cycle rollover.
 - [x] Serialized simulator, transactional persistence, resume after restart, admin simulate endpoint.
 - [x] Matches and complete balls-since APIs.
-- [ ] Native WebSocket hub with replay barrier and heartbeat.
+- [x] Native WebSocket hub with replay barrier and heartbeat.
 - [ ] Scoreboard + bounded recent delivery feed; coherent initial snapshot and reconnect.
-- [ ] Tests for legal/illegal delivery, score/run rate, rollover, replay overlap, restart, and 50 local sockets.
+- [x] Tests for legal/illegal delivery, score/run rate, rollover, replay overlap, restart, and 50 local sockets.
 
 Suggested commits:
 - `feat: implement cricket engine and durable simulator`

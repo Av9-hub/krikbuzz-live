@@ -1,0 +1,43 @@
+﻿import { afterEach, test, expect, vi } from "vitest";
+import { subscribeToMatch } from "./match-stream";
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+test("mock browser socket ignores duplicates and reconnects from last applied seq on gaps", () => {
+  vi.useFakeTimers();
+  const sockets: FakeSocket[] = [];
+  class FakeSocket {
+    static OPEN = 1;
+    readyState = 1;
+    onmessage?: (event: { data: string }) => void;
+    onclose?: (event: { code: number }) => void;
+    constructor(public url: URL) {
+      sockets.push(this);
+    }
+    sendBall(seq: number) {
+      this.onmessage?.({
+        data: JSON.stringify({ type: "ball", seq, matchId: "demo" }),
+      });
+    }
+    close() {
+      this.readyState = 3;
+      this.onclose?.({ code: 1000 });
+    }
+  }
+  vi.stubGlobal("WebSocket", FakeSocket);
+  vi.stubGlobal("location", new URL("https://example.org/"));
+  const applied: number[] = [];
+  const stop = subscribeToMatch("demo", 7, (ball) => applied.push(ball.seq));
+  expect(sockets[0].url.href).toBe("wss://example.org/ws?matchId=demo&since=7");
+  for (const seq of [8, 8, 7, 10, 11]) sockets[0].sendBall(seq);
+  vi.advanceTimersByTime(800);
+  expect(sockets[1].url.searchParams.get("since")).toBe("8");
+  for (const seq of [9, 10, 11]) sockets[1].sendBall(seq);
+  expect(applied).toEqual([8, 9, 10, 11]);
+  stop();
+  vi.runAllTimers();
+  expect(sockets).toHaveLength(2);
+});
