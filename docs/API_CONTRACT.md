@@ -149,9 +149,13 @@ POST /api/matches/:id/ask accepts only a trimmed question of 1 to 250 UTF-16 uni
 
 Public GET /api/matches/:id/commentary returns up to ten entries newest first. Pass ?before=<ballSeq> for earlier entries. Each contains cycleId, ballSeq and commentary {source, text}. The source is "fallback" or "ai". New balls and replay include commentary. A completed AI update has type "commentary", matchId and those entry fields. It never advances seq. Clients refresh after replay.
 
+## Private prediction extension
+
+Authenticated GET /api/matches/:id/predictions/me?cycleId=1&innings=1&over=2 returns { prediction } for that window, or { "prediction": null } if absent. The server takes the owner from the authenticated session. The response includes only cycleId, innings, over, bucket and status on a match. The required POST and public leaderboard are unchanged.
+
 ## AI tools (implemented)
 
-Allowlist names: get_match_score, get_top_scorer, get_batter_stats, get_bowler_stats, get_over_stats, get_match_result, get_recent_balls. Tools are read-only, validated, scoped to real persisted simulated data. The supplied brief gives exact public route names but does not enumerate AI tool names beyond a general instruction to preserve required names. Verify the assessment portal for any additional mandated names before changes.
+Allowlist names: get_match_score, get_top_scorer, get_batter_stats, get_bowler_stats, get_over_stats, get_match_result, get_recent_balls, get_innings, get_chase. Tools are read-only, validated, scoped to real persisted simulated data. The supplied brief gives exact public route names but does not enumerate AI tool names beyond a general instruction to preserve required names. Verify the assessment portal for any additional mandated names before changes.
 
 ## Contract test priority
 

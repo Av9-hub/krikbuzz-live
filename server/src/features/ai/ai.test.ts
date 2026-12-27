@@ -95,18 +95,49 @@ test("mocked tool selection uses committed totals, player stats and extras only"
     ["Current score", "get_match_score", "8/0 after 0.3"],
     [
       "How many runs has Avi scored?",
-      "get_batter_stats",
+      "get_batter_stats:avi",
       "5 runs from 2 balls",
     ],
-    ["Bowling stats for Rishi", "get_bowler_stats", "8 runs in 3 legal balls"],
-    ["Over 1", "get_over_stats", "8 runs including extras"],
+    [
+      "Bowling stats for Rishi",
+      "get_bowler_stats:rishi",
+      "8 runs in 3 legal balls",
+    ],
+    ["Over 1", "get_over_stats:1", "8 runs including extras"],
     ["Last six balls", "get_recent_balls", "four, one run, wide, two runs"],
   ]) {
-    model.mockResolvedValueOnce(tool);
+    model.mockResolvedValueOnce(JSON.stringify({ calls: [tool] }));
     const { body } = await ask(q).expect(200);
     expect(Object.keys(body)).toEqual(["answer"]);
     expect(body.answer).toContain(expected);
   }
+});
+
+test("mocked multi-part calls share a snapshot and reject invented relationships", async () => {
+  await play(4, ...Array<Delivery>(10).fill("wicket"), "wide");
+  model.mockResolvedValueOnce('{"calls":["get_innings","get_chase"]}');
+  expect(
+    (await ask("Which side is batting and what do they still need?")).body
+      .answer,
+  ).toBe(
+    "Hill Comets are batting in the second innings. Hill Comets need 4 runs from 120 balls to win. Target 5.",
+  );
+  for (const call of [
+    "get_batter_stats:avi",
+    "get_over_stats:3",
+    "unsupported",
+  ]) {
+    model.mockResolvedValueOnce(
+      JSON.stringify({ calls: ["get_innings", call] }),
+    );
+    expect(
+      (await ask("Which innings and how is Milan doing?")).body.answer,
+    ).toContain("not available");
+  }
+  model.mockRejectedValueOnce(Error("timeout"));
+  expect((await ask("Is it first inning or second?")).body.answer).toContain(
+    "second innings",
+  );
 });
 
 test("untrusted tool names, wrong intents, invented numbers and unavailable stats are refused", async () => {
@@ -117,7 +148,7 @@ test("untrusted tool names, wrong intents, invented numbers and unavailable stat
     "get_top_scorer 999",
     '{"query":"drop"}',
   ]) {
-    model.mockResolvedValueOnce(output);
+    model.mockResolvedValueOnce(JSON.stringify({ calls: [output] }));
     expect((await ask("Top scorer")).body.answer).toContain("not available");
   }
   model.mockRejectedValue(new Error("timeout"));
@@ -131,8 +162,8 @@ test("untrusted tool names, wrong intents, invented numbers and unavailable stat
 test("previous result is read from the finished cycle and top scorer resets", async () => {
   await play(...Array<Delivery>(10).fill("wicket"), "wide");
   model
-    .mockResolvedValueOnce("get_match_result")
-    .mockResolvedValueOnce("get_top_scorer");
+    .mockResolvedValueOnce('{"calls":["get_match_result"]}')
+    .mockResolvedValueOnce('{"calls":["get_top_scorer"]}');
   expect((await ask("Who won the last match?")).body.answer).toContain(
     "Hill Comets won by 10 wickets",
   );

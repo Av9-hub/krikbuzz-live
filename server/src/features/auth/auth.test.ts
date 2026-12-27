@@ -241,7 +241,7 @@ test("short bearer, private cookie, hashed rotation and replay revocation", asyn
   expect(next).not.toBe(cookie);
   expect(renewed.body).toEqual({
     token: expect.any(String),
-    user: expect.objectContaining({ id: userId }),
+      user: expect.objectContaining({ id: userId, name: "rotation" }),
   });
   await cookieRequest(cookie).expect(401);
   await cookieRequest(next).expect(401);
@@ -321,7 +321,39 @@ test("credential attempts share a limit independent of public routes", async () 
     .send({})
     .expect(429)
     .expect("Retry-After", /\d+/);
+  await request(limited)
+    .post(login)
+    .set("X-Forwarded-For", "192.0.2.1")
+    .send({})
+    .expect(429);
   await request(limited).get("/api/health").expect(200);
+});
+
+test("the local reverse proxy preserves separate client limits", async () => {
+  const proxied = createApp(
+    origin,
+    secret,
+    undefined,
+    undefined,
+    undefined,
+    true,
+  );
+  for (let i = 0; i < 20; i++)
+    await request(proxied)
+      .post(login)
+      .set("X-Forwarded-For", "192.0.2.1")
+      .send({})
+      .expect(400);
+  await request(proxied)
+    .post(login)
+    .set("X-Forwarded-For", "192.0.2.1")
+    .send({})
+    .expect(429);
+  await request(proxied)
+    .post(login)
+    .set("X-Forwarded-For", "192.0.2.2")
+    .send({})
+    .expect(400);
 });
 
 test("fan activity slides the idle deadline only up to the original cap", async () => {

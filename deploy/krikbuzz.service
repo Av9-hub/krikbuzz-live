@@ -1,0 +1,22 @@
+[Unit]
+Description=Krikbuzz Live API and match simulator
+After=network-online.target mongod.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=krikbuzz
+WorkingDirectory=/srv/krikbuzz/server
+EnvironmentFile=/etc/krikbuzz/server.env
+ExecStart=/usr/bin/node dist/index.js
+Restart=always
+RestartSec=10
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

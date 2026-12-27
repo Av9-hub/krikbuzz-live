@@ -48,12 +48,15 @@ export function MatchCentre() {
             Krikbuzz <em>Live</em>
           </div>
           {user ? (
-            <button
-              disabled={logout.isLoading}
-              onClick={() => void session({ action: "logout" })}
-            >
-              {logout.isError ? "Retry sign out" : "Sign out"}
-            </button>
+            <div className="account">
+              <bdi title={user.name}>{user.name}</bdi>
+              <button
+                disabled={logout.isLoading}
+                onClick={() => void session({ action: "logout" })}
+              >
+                {logout.isError ? "Retry sign out" : "Sign out"}
+              </button>
+            </div>
           ) : (
             <button onClick={login}>Sign in</button>
           )}

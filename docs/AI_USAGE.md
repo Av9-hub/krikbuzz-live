@@ -1,5 +1,9 @@
 # AI usage log
 
+27 December 2026 · Local Ask, prediction and account UI changes. Codex tested six synthetic questions using real Workers Free Granite against a disposable MongoDB replica set. Five answered and weather refused. The six responses reported 2.29307574 neurons total. The first sandbox attempt failed loading tsx before any request. Focused Vitest runs passed 37 server and 4 client tests, including mocked AI route tests and server-rendered React markup. Lint and workspace type checks passed. No Azure changes or browser walkthrough for this revision.
+
+27 December 2026 · Codex verified public Azure HTTPS and one WSS replay subscription from Windows. No AI activation or load test in this check.
+
 Maintain this log throughout the project. The assessment asks for transparent AI usage and a truthful statement that the developer understands the implementation.
 
 | Date (IST) | Tool | Scope | Review / verification |
@@ -119,3 +123,9 @@ Review the official assessment's AI-assistance rules. Do not falsely certify ind
 ## 27 December 2026 · Codex · Module 10
 
 Integrated the public match centre, scorecard route and stream status. Reviewed Chrome at 360, 768 and 1280 CSS pixels with the real local simulator and AI disabled. The regression run passed 76 tests across 10 files before final presentation adjustments. No public deployment or provider smoke test.
+
+## Module 11 · 27 December 2026 · Codex
+
+Reviewed assessment and provider limits, tested an isolated production build with real Workers Free Granite using both process-only flags, and prepared Caddy and systemd templates. Five-minute automatic stop, 29 requests, 14.2228 reported neurons. At cutoff 96/98 deliveries had AI text (98.0%), two were pending, none failed. Three moderation responses and one Ask response were recorded. Synthetic route checks verified allowed and blocked chat, grounded top scorer and a local refusal. Chrome showed live AI, signup, restored sessions, chat and standings. Separate 50-socket reconnect test passed. No deployed URL or external credentials recorded.
+
+Adjusted simulator scheduling and opt-in reverse proxy trust, added tests and updated estimates. npm run build, npm run lint and npm run format:check passed. npm test -- --reporter=verbose passed 77/77. Loopback maximum was 5.93 ms for 1,000 receipts. Pattern checks across 11 reachable Git commits found no matching secrets or sensitive paths. Current JWT and Cloudflare values were absent from the reviewed patches. This is a limited scan. No deployment, continuous AI approval or SLA claim.

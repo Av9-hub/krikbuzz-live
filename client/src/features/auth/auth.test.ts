@@ -74,6 +74,7 @@ test("mock HTTP: restore, logout and expired session leave public data intact", 
     .dispatch(endpoints.session.initiate({ action: "refresh" }))
     .unwrap();
   expect(store.getState().auth?.token).toBe("restored");
+  expect(store.getState().auth?.user.name).toBe(user.name);
   vi.stubGlobal("fetch", async () => new Response(null, { status: 204 }));
   await store
     .dispatch(endpoints.session.initiate({ action: "logout" }))

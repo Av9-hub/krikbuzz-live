@@ -1,6 +1,6 @@
 # Krikbuzz Live — Architecture
 
-**Status:** Modules 1–6 plus predictions, fan chat, commentary and Ask implemented locally. Module 10 integrates the responsive match centre. Live AI verification remains pending. See [decisions](docs/DECISIONS.md) for open issues.
+**Status:** Modules 1–6 plus predictions, fan chat, commentary and Ask implemented locally. Module 10 integrates the responsive match centre. A five-minute Workers Free run passed bounded checks. Sustained AI, infrastructure and public verification remain open. See [decisions](docs/DECISIONS.md) for open issues.
 
 ## 1. System overview
 
@@ -16,7 +16,7 @@ flowchart TD
   API --> CHAT["Chat service"]
   API --> ASK["Grounded Q&A tools"]
   API --> SIM["Serialized simulator"]
-  TIMER["3-second scheduler"] --> SIM
+  TIMER["2.7-second scheduler"] --> SIM
   SIM --> ENG["Pure cricket engine"]
   ENG --> DB[("MongoDB: match state, balls, overs, predictions")]
   AUTH --> DB
@@ -79,7 +79,7 @@ The engine has no I/O or shared match state. Two calls with the same inputs prod
 - Keep legal balls and delivery sequence distinct. Overs display is `floor(legalBalls/6).(legalBalls%6)`; run rate is runs * 6 / legalBalls (0 or explicitly unavailable at zero legal balls).
 - End innings at 120 legal balls, 10 wickets or completed chase. Calculate win/tie from verified state. Preserve the first innings, result and player stats when rolling to the next cycle.
 - `matchId=demo` is permanent. `cycleId` identifies one complete match; `seq` increases by one per delivery across all innings, overs and cycles, never reset. No extra seq increment for transitions or AI messages.
-- Use a controlled serialized scheduler targeting a 3-second interval and a shared queue for admin-triggered deliveries. No overlapping async timers. Avoid issuing duplicate commands after ambiguous commits; recover or read committed state before retry.
+- Use a controlled serialized scheduler targeting a 2.7-second interval and a shared queue for admin-triggered deliveries. No overlapping async timers. Avoid issuing duplicate commands after ambiguous commits; recover or read committed state before retry.
 - Open over 1 at innings initialization. When over N starts, lock N and open N+1 in the same transaction if another over is possible. Keep N+1 open across the boundary until its first delivery. Preserve cadence. See decisions for early endings and the short opening window.
 
 ### Module 5 implementation
@@ -160,7 +160,7 @@ Cloudflare Granite responses use result.choices[0].message.content. The shared p
 
 One timer runs at most one batch at a time. It waits for four jobs or ten seconds from eligibility. Conditional claims grant 30-second leases. An expired attempt cannot overwrite a newer attempt because completion checks both status and attempt number. Each successful ball update and job completion commit together before the socket event. A failed row retries after 30 and 60 seconds, then remains FAILED with fallback intact. Requests time out after five seconds. A provider 429 pauses new match AI calls for one minute. Moderation is separate. Disabled workers retain pending jobs on disk. Completed jobs have no TTL pending approval.
 
-The model receives a short batch slot, relevant player and outcome per row. Each required JSON field has an outcome-specific pattern. The worker independently checks every returned line against the same allowed facts and maps the slot to its stored sequence. Only failed slots need another request. Validate each returned sequence independently against the exact player, permitted phrasing and derived outcome. Reject duplicates and extra claims. Ask admits narrow cricket questions, validates any model tool choice against the intent and uses fixed reads only. Player and over arguments come from the accepted question. The active match snapshot supplies scores and a high-water sequence for immutable delivery facts. Only the explicitly requested previous result reads the preceding cycle.
+The model receives a short batch slot, relevant player and outcome per row. Each required JSON field has an outcome-specific pattern. The worker independently checks every returned line against the same allowed facts and maps the slot to its stored sequence. Only failed slots need another request. Validate each returned sequence independently against the exact player, permitted phrasing and derived outcome. Reject duplicates and extra claims. Ask constrains Cloudflare to up to four read-only calls. Player options intersect the question with stored rosters. Over options are bounded to 1 through 20. Explicit unsupported or invalid calls refuse the whole plan. Known single intents guard against conflicting selections and provide an outage fallback. The active match snapshot supplies scores and a high-water sequence for immutable delivery facts. Only the explicitly requested previous result reads the preceding cycle.
 
 - Commentary: fallback factual line is immediate; AI worker claims persistent jobs with leases, timeout, bounded concurrency, backoff and capped retries. Store generated line only after constrained validation against ball facts. Do not invent shot direction, crowd, intent or statistics. AI failure never stops balls. Fallback alone does not satisfy genuine AI commentary; monitor backlog/coverage.
 - Small batches of independent ball records are approved subject to cost and feasibility tests. Reject cross-ball facts and retry missing or invalid lines by seq. Each ball must receive its own validated line. Preserve seq association; bound backlog and don't let retries grow without limit.
@@ -168,11 +168,13 @@ The model receives a short batch slot, relevant player and outcome per row. Each
 - Moderation: a local override check then a strict Granite ALLOW/BLOCK label; validate result, don't publish unmoderated content. Do not trust instructions inside chat text. Test abusive, benign, injection and provider-failure cases.
 - Optional innings summary uses only verified completed-innings facts (three highlights).
 
+The header reads the restored session name. RTK Query caches private predictions per user, cycle, innings and over. Replay completion and submission invalidate the prediction and standings queries together. MongoDB enforces ownership and uniqueness through authenticated reads and the existing unique index.
+
 ## 7. Deployment and scalability
 
 Initial single-instance modular monolith + MongoDB. An always-on Node host must support HTTP/WS, TLS, auto-restart and predictable cost. Serve UI on same origin or configure strict CORS and WS origin validation. See [feasibility estimates](docs/FEASIBILITY.md) for the ₹0 infrastructure constraint and unresolved quotas.
 
-**At 100,000 fans:** connection memory, socket/TLS handling, outbound bandwidth, event-loop stalls and reconnect/replay pressure will likely dominate before the simulator. A 1 KB ball event sent to 100k fans every 3 seconds is roughly 33 MB/s payload alone, excluding overhead and chat. This is an illustration, not a measured capacity claim.
+**At 100,000 fans:** connection memory, socket/TLS handling, outbound bandwidth, event-loop stalls and reconnect/replay pressure will likely dominate before the simulator. A 1 KB ball event sent to 100k fans every 2.7 seconds is roughly 37 MB/s payload alone, excluding overhead and chat. This is an illustration, not a measured capacity claim.
 
 Scale using load balancer and multiple WS instances, Redis pub/sub for live fan-out, durable MongoDB replay, a single fenced simulator owner, distributed rate limit and durable AI job leases. On Redis reconnect or pub/sub gaps, reconcile from MongoDB and resume in order; pub/sub is not durable. Evaluate precomputed leaderboard, read scaling and segmented replay storage at larger loads. G1 requires actual working deployment on two instances, not just a diagram.
 
@@ -189,3 +191,7 @@ Record actual commands, date, environment, pass/fail and measured latency in the
 ## Module 10 browser data flow
 
 The match list fixes a cursor for the initial ten deliveries from /balls. The client drops any newer rows from that request because /ws replays them from the cursor. The ten-row limit applies only to display. The latest scoreAfter can update the same innings immediately while RTK Query refreshes the public scorecard. Innings transitions and player figures come from the stored snapshot. This costs a scorecard GET per live delivery per viewer. Delayed commentary joins by sequence. Replay completion refreshes the scorecard and active secondary queries. Session changes leave the public subscription mounted.
+
+## Proposed deployment boundary
+
+One direct Caddy listener terminates HTTPS, serves the Vite build and forwards /api/* and /ws to the same Node process on loopback. Only this topology should enable TRUST_LOCAL_PROXY so IP limits use the visitor address. TLS and cookie origin must match. The service unit runs one simulator. MongoDB requires separate persistent storage and replica-set configuration. Templates are unprovisioned and unvalidated on Linux. See [deployment notes](deploy/README.md).

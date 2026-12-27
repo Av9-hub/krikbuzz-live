@@ -287,10 +287,17 @@ test("automatic simulation commits without viewers and stops cleanly", async () 
   const simulator = createSimulator(() => 0);
   const stop = simulator.start();
   try {
-    await vi.waitFor(async () => expect(await Ball.countDocuments()).toBe(1), {
-      timeout: 5500,
-      interval: 100,
-    });
+    await vi.waitFor(
+      async () => expect(await Ball.countDocuments()).toBeGreaterThanOrEqual(2),
+      {
+        timeout: 7000,
+        interval: 100,
+      },
+    );
+    const [first, second] = await Ball.find().sort({ seq: 1 }).limit(2).lean();
+    expect(
+      second.createdAt.getTime() - first.createdAt.getTime(),
+    ).toBeLessThanOrEqual(3000);
   } finally {
     stop();
     await simulator.drain();

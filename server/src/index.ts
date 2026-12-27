@@ -45,6 +45,7 @@ async function start() {
       publish: hub.publishChat,
     },
     generate,
+    config.data.TRUST_LOCAL_PROXY === "true",
   ).listen(PORT, "127.0.0.1");
   server.on("upgrade", hub.upgrade);
   await once(server, "listening");

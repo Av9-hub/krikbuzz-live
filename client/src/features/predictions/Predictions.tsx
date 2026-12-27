@@ -1,5 +1,6 @@
 import type { Bucket, PredictionWindow } from "@krikbuzz/shared";
 import { predictionsApi } from "./predictions-api";
+import { skipToken } from "@reduxjs/toolkit/query";
 
 function Pick({
   open,
@@ -11,6 +12,34 @@ function Pick({
   login: () => void;
 }) {
   const [predict, state] = predictionsApi.usePredictMutation();
+  const saved = predictionsApi.useMyPredictionQuery(
+    userId ? { userId, open } : skipToken,
+  );
+  const pick = saved.currentData?.prediction ?? state.data?.prediction;
+  if (pick)
+    return (
+      <div role="status" className="pick">
+        <h2>
+          Over {pick.over} <span>Innings {pick.innings}</span>
+        </h2>
+        <div className="between">
+          <strong>{pick.bucket} runs</strong>
+          <span>
+            {saved.currentData?.prediction?.status === "SETTLED"
+              ? "Settled"
+              : saved.currentData?.prediction?.status === "VOID"
+                ? "Void"
+                : "Pending"}
+          </span>
+        </div>
+      </div>
+    );
+  if (userId && saved.isError)
+    return (
+      <button onClick={() => saved.refetch()}>Retry loading prediction</button>
+    );
+  if (userId && !saved.currentData)
+    return <p role="status">Checking prediction…</p>;
   const buckets: Bucket[] = ["0-5", "6-10", "11+"];
   const error = state.error;
   return (
@@ -23,7 +52,7 @@ function Pick({
         {buckets.map((bucket) => (
           <button
             key={bucket}
-            disabled={state.isLoading || state.isSuccess}
+            disabled={state.isLoading || saved.isFetching}
             onClick={() =>
               userId ? void predict({ ...open, bucket }) : login()
             }
@@ -34,13 +63,11 @@ function Pick({
       </div>
       <p>One pick per over. Exact +10 · Adjacent +3</p>
       <p role="status">
-        {state.data
-          ? "Prediction saved: " + state.data.prediction.bucket
-          : error && "status" in error && error.status === 409
-            ? "Already predicted or over closed."
-            : error
-              ? "Prediction could not be confirmed."
-              : ""}
+        {error && "status" in error && error.status === 409
+          ? "Already predicted or over closed."
+          : error
+            ? "Prediction could not be confirmed."
+            : ""}
       </p>
     </>
   );

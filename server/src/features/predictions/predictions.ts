@@ -34,6 +34,15 @@ schema.index({ matchId: 1, cycleId: 1, innings: 1, over: 1, status: 1 });
 schema.index({ matchId: 1, cycleId: 1, status: 1, userId: 1 });
 export const Prediction = model("Prediction", schema);
 
+export async function readPrediction(
+  matchId: string,
+  userId: string,
+  window: PredictionWindow,
+) {
+  const pick = await Prediction.findOne({ matchId, userId, ...window }).lean();
+  return pick ? { ...window, bucket: pick.bucket, status: pick.status } : null;
+}
+
 export async function submitPrediction(
   matchId: string,
   userId: string,

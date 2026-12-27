@@ -1,7 +1,19 @@
 import { Router } from "express";
 import { z } from "zod";
 import { authenticate, requireRole } from "../auth/authorization.js";
-import { buckets, readLeaderboard, submitPrediction } from "./predictions.js";
+import {
+  buckets,
+  readLeaderboard,
+  readPrediction,
+  submitPrediction,
+} from "./predictions.js";
+import type { MyPrediction } from "@krikbuzz/shared";
+
+const windowQuery = z.strictObject({
+  cycleId: z.coerce.number().int().positive(),
+  innings: z.coerce.number().int().min(1).max(2),
+  over: z.coerce.number().int().min(1).max(20),
+});
 
 const body = z.strictObject({
   innings: z.number().int().min(1).max(2),
@@ -12,6 +24,27 @@ const body = z.strictObject({
 const missing = { code: "NOT_FOUND", message: "Match not found." };
 export function predictionRouter(secret: string) {
   const router = Router();
+  router.get(
+    "/:id/predictions/me",
+    authenticate(secret),
+    requireRole("fan", "admin"),
+    async (req, res) => {
+      const window = windowQuery.safeParse(req.query);
+      if (!window.success)
+        return res
+          .status(400)
+          .json({
+            code: "INVALID_WINDOW",
+            message: "Invalid prediction window.",
+          });
+      const prediction: MyPrediction | null = await readPrediction(
+        String(req.params.id),
+        req.user!.id,
+        window.data,
+      );
+      res.set("Cache-Control", "private, no-store").json({ prediction });
+    },
+  );
   router.post(
     "/:id/predictions",
     authenticate(secret),

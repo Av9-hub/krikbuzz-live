@@ -1,4 +1,5 @@
 import { configSchema } from "../../config.js";
+import { deliveryIntervalMs } from "../matches/simulator.js";
 import {
   applyDelivery,
   createMatch,
@@ -43,7 +44,9 @@ async function smoke() {
     });
     accepted += (await generateLines(balls, generate)).size;
   }
-  const daily = Math.ceil((neurons * 28800) / samples.length);
+  const daily = Math.ceil(
+    (neurons * (86400000 / deliveryIntervalMs)) / samples.length,
+  );
   console.log({
     accepted,
     deliveries: samples.length,

@@ -66,6 +66,28 @@ async function play(d: Delivery, n = 1) {
 }
 const board = () => api.get(path + "leaderboard").expect(200);
 
+test("private predictions restore by authenticated owner and exact window", async () => {
+  const url = path + "predictions/me";
+  const window = { cycleId: 1, innings: 1, over: 1 };
+  const mine = (user = 0, over = 1) =>
+    api
+      .get(url)
+      .auth(tokens[user], { type: "bearer" })
+      .query({ ...window, over });
+  await api.get(url).query(window).expect(401);
+  await mine().query({ userId: "other" }).expect(400);
+  await predict(1, "6-10").expect(201);
+  await mine()
+    .expect("Cache-Control", /no-store/)
+    .expect(200, {
+      prediction: { ...window, bucket: "6-10", status: "PENDING" },
+    });
+  await mine(1).expect(200, { prediction: null });
+  await play(1, 6);
+  await mine(0, 2).expect(200, { prediction: null });
+  expect((await mine()).body.prediction.status).toBe("SETTLED");
+});
+
 test("public standings, authenticated input, unknown match and unopened overs", async () => {
   await api.post(path + "predictions").expect(401);
   await api.get("/api/matches/unknown/leaderboard").expect(404);

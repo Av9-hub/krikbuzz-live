@@ -32,22 +32,22 @@ Guests can follow live scores and WebSocket updates, replay deliveries and read 
 | Module 3 | Signup, login, rotating sessions, logout, role checks and RTK Query renewal implemented. Guest sign-in and signup available across views |
 | Module 4 | In-memory T20 scoring, player stats, results and cycle rollover implemented |
 | Module 5 | Persistent demo simulator, match list, ball replay and admin simulation implemented locally |
-| Scorecard UI | Planned |
+| Scorecard UI | Live team and player figures, previous innings and chase target verified locally |
 | Module 6 | Public WebSocket broadcast and ordered replay tested locally. Browser transport drives the public scoreboard |
-| Module 7 | Predictions, live current-cycle standings and guest sign-in implemented locally. Browser review pending |
+| Module 7 | Predictions, live current-cycle standings and guest sign-in implemented locally. API settlement and browser leaderboard checked locally |
 | Module 8 | Persistent fan chat, pagination, rate limiting and Cloudflare adapter implemented. Granite checked on 23 synthetic cases. Continuous use disabled |
 | Module 9 | Durable commentary jobs, labelled fallbacks, Ask tools and UI implemented locally. Finite Workers Free smoke checks passed after retries. Sustained coverage unverified |
 | Mobile UX / accessibility | Module 10 integrated locally. Responsive views, keyboard controls and live status. Screen-reader audit pending |
 | Module 1 | Local build, tooling, startup and Express smoke test verified |
-| Hosting and deployment | Planned / not verified |
+| Hosting and deployment | [Live Azure site](https://krikbuzz-live.malaysiawest.cloudapp.azure.com) · HTTPS and single-client WSS replay passed. Reboot, incognito and load checks pending |
 | Redis and AI innings summary | Optional, not implemented |
 | PWA, voice, wicket notifications | Bonus, not implemented |
 
-Server features and their tests live together under `server/src/features/`. Run `npm test -- server/src/features/cricket` for the rules alone or `npm test -- server/src/features/matches` for isolated replica-set integration tests. Public response types live in `shared/src/`. No deployment yet.
+Server features and their tests live together under `server/src/features/`. Run `npm test -- server/src/features/cricket` for the rules alone or `npm test -- server/src/features/matches` for isolated replica-set integration tests. Public response types live in `shared/src/`.
 
 ### Local demo
 
-Starting the backend initializes `demo` and writes one delivery every three seconds under normal conditions, even without viewers. Run one server per database. History grows continuously until shutdown. Restarting resumes from the committed state without filling downtime.
+Starting the backend initializes `demo` and schedules a delivery every 2.7 seconds under normal conditions, even without viewers. Run one server per database. History grows continuously until shutdown. Restarting resumes from the committed state without filling downtime.
 
 - `GET /api/matches` returns the score and last sequence.
 - `GET /api/matches/demo/balls?since=0` returns all deliveries. Use the last received sequence for subsequent requests.
@@ -59,9 +59,11 @@ Connect to `ws://127.0.0.1:4000/ws?matchId=demo&since=0` without credentials. Fo
 
 Run `npm test -- server/src/features/matches/match-hub.test.ts --reporter=verbose --silent=false` for local measurements and replay checks.
 
-On 26 Dec 2026, 50 local clients each received all 20 consecutive commits in order. Across 1,000 receipts the median was 2.93 ms, p95 3.65 ms, p99 3.96 ms and maximum 4.16 ms. The test times each delivery from the post-commit callback to the client's message handler using one monotonic clock, real loopback sockets and a disposable MongoDB replica set. Commits were generated back to back. Public network, TLS, browser rendering and production hosting remain unverified.
+On 27 Dec 2026, 50 local clients each received all 20 consecutive commits in order. Across 1,000 receipts the median was 3.23 ms, p95 4.69 ms, p99 5.43 ms and maximum 5.93 ms. The test times each delivery from the post-commit callback to the client's message handler using one monotonic clock, real loopback sockets and a disposable MongoDB replica set. Commits were generated back to back. Public network, TLS, browser rendering and production hosting remain unverified.
 
 ## Commentary and Ask the Match
+
+Local update awaiting deployment approval. Cloudflare can select up to four validated tools in one request. Try “Which side is batting and how much more do they need to win?” The server builds each answer from the same match snapshot. Unsupported calls and unavailable facts cause a refusal. Complex wording can still be misclassified.
 
 Every new ball includes a factual fallback. The latest ten entries show AI or Fallback. Only validated model lines count as AI. The worker stores jobs even when inference is off. Watch pending and failed counts in aiJobs. Enabling the worker later also processes the backlog. Existing balls from before Module 9 are unchanged.
 
@@ -80,6 +82,8 @@ Moderation uses [Cloudflare Workers AI](https://developers.cloudflare.com/worker
 Obvious instruction overrides are blocked locally. Only message text and moderation instructions go to Granite. A response must be exactly ALLOW or BLOCK after trimming. If disabled, unavailable or over quota, posting returns 503 and history remains readable. Start the server again after config changes. Run `npm test -- server/src/features/chat` for local tests with mocked AI transport. For a live smoke check on a disposable database, submit benign, abusive and instruction-override examples. Verify 201 for benign text and 422 for blocked text, and inspect public history and socket events for approved messages only.
 
 ## Predictions
+
+The local header shows the registered name after login or session restoration. The prediction panel replaces the open over's buttons with the saved bucket, innings, over and status. It checks the signed-in user's pick again on refresh and replay completion. The next eligible over has its own choices.
 
 Open the demo and select a run bucket. Guests sign in or register, then choose again for the currently open over. Fans and admins get one pick per over. The first delivery locks it, including a wide or no-ball. Runs include extras. Exact picks earn 10, adjacent picks 3 and all others 0. The public table updates after settlement and resets when a new cycle begins. Ties share rank (1, 1, 3).
 
@@ -111,7 +115,25 @@ Checks are `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run
 
 Run `npm run format` to apply Prettier. The build writes `client/dist` and `server/dist`. Run the compiled server with `npm start -w server`. The shared workspace exports types only.
 
+## Module 11 release checks · 27 December 2026
+
+Local results only. The final build, type checks, lint and format checks passed. One full regression run passed 77 tests in 10 files.
+
+| Requirement | Evidence and limits |
+| --- | --- |
+| M1 | Fan signup, login, cookie refresh and fan simulation denial verified. Admin success covered by route tests. Browser session restored on reload. |
+| M2 | Persistent scoring, legal balls, extras and rollover covered by tests. Timer reduced from 3 s to 2.7 s after observing a 3.088 s interval. The new two-ball cadence check passed. Sustained operation remains unverified. |
+| M3 | Local latency results below. In a separate disconnect test all 50 clients resumed after 7.8 seconds offline, replayed at least two balls each and finished at seq 72 from seq 64 without gaps. |
+| M4 | Public routes returned 201 for a pick and 409 for a duplicate. Settlement awarded 10 points. |
+| M5 | Real moderation allowed benign chat (201), blocked abuse (422) and approved history appeared in Chrome. Rate limiting and provider errors covered by tests. With AI disabled posting returns 503. |
+| M6 | Five-minute Workers Free run before cadence change. 96 validated lines from 96 completed jobs, two more pending at shutdown. Ask selected get_top_scorer and matched the scorecard. Weather was refused. Both flags remain off. |
+| M7 | Chrome at 375 and 1200 CSS pixels with real AI, plus earlier 360/768/1280 reviews. Guest live feed, mobile signup, restoration, chat history and standings checked. Full signed-in interaction on every width, browser network interruption and screen-reader review remain open. |
+
+Release pending Azure credit verification, continued AI coverage, deployed contracts, incognito, latency and recovery checks. See [budget](docs/FEASIBILITY.md) and [operator notes](deploy/README.md).
+
 ## Test accounts
+
+For a fan, select **Sign in → Create account**, use a new test email and a unique password of 8–72 ASCII characters, then sign out and sign in again. The local verification accounts were disposable. Never publish administrator credentials.
 
 No permanent accounts were provisioned. POST JSON with email, password and name to `/api/auth/signup` for a fan. POST email and password to `/api/auth/login`. Both return a token and a user. Use `Authorization: Bearer <token>` on protected routes. Access tokens last 15 minutes. Existing tokens issued before this change require a fresh login. The browser keeps the JWT in Redux memory and restores the session using an HttpOnly cookie. Fans have a seven-day inactivity limit and a 30-day cap. Admins have a 24-hour cap.
 
@@ -134,4 +156,4 @@ For a local admin, first verify the target MONGODB_URI in server/.env. In ignore
 
 ## AI usage
 
-ChatGPT assisted with interpreting the brief, planning, discussing trade-offs and drafting this documentation. Codex assisted with workspace scaffolding. Details and verification status belong in [the AI usage log](docs/AI_USAGE.md). The developer must personally review, test and understand the implementation before submitting.
+ChatGPT assisted with interpreting the brief, planning, discussing trade-offs and drafting this documentation. Codex assisted with implementation, verification and deployment templates. Details and verification status belong in [the AI usage log](docs/AI_USAGE.md). The developer must personally review, test and understand the implementation before submitting.

@@ -35,3 +35,11 @@ The Module 9.1 finite check used [Granite 4.0 H Micro](https://developers.cloudf
 | Remaining under 10,000 | 4,959 |
 
 The estimate prices each timeout like an average completed request because Cloudflare returned no usage for timed-out requests. The 32-ball smoke sample includes one such timeout. It excludes pending backlog, admin deliveries and partial batches. Allow about nine seconds to fill each batch at normal cadence, plus polling and generation. Real traffic, retry rates and long-run quota consumption remain unverified. Check pending jobs and the Workers dashboard before any activation.
+
+## Module 11 revised capacity estimate
+
+Local multi-part Ask measurement on 27 December 2026 averaged 0.3822 neurons per question across six calls. Budget roughly 382 neurons per 1,000 similar calls, replacing the earlier Ask estimate. This small sample cannot guarantee daily usage.
+
+At 2.7 seconds plan for 32,000 balls/day. In the approved five-minute test at the prior cadence, 24 successful four-ball responses used approximately 13.5922 neurons after subtracting moderation and Ask from 14.2228 total. This projects to 4,531 neurons/day for commentary alone. Adding 12.5% billed retries, 1,000 chats and 1,000 routed questions at the Module 9.1 average gives about 5,413 neurons/day. Using the slightly higher Module 9.1 commentary average gives about 5,566. Neither estimate includes historical backlog, partial batches, admin commands or unrelated account usage. Check the dashboard before continuous activation. Exhaustion can stop AI and chat posting.
+
+At 32,000 deliveries/day for 35 days even 500 bytes per ball totals 560 MB before indexes, AI jobs and other collections. Atlas Free is too small. Oracle Always Free remains conditional on capacity, reclamation risk, compatible MongoDB hardware and verified persistent storage. No provider selected.

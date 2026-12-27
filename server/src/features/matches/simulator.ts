@@ -11,6 +11,8 @@ import { generateDelivery } from "../cricket/delivery.js";
 import { Ball, Match, MatchCycle, Over } from "./match-models.js";
 
 const matchId = "demo";
+// Leave time for timer jitter and the database commit within the 3s target.
+export const deliveryIntervalMs = 2700;
 const transactionOptions = { writeConcern: { w: "majority" as const } };
 
 async function startCycle(state: MatchState, session: ClientSession) {
@@ -166,7 +168,7 @@ export function createSimulator(
       } finally {
         busy = false;
       }
-    }, 3000);
+    }, deliveryIntervalMs);
     return () => clearInterval(timer);
   }
   return { simulate, start, drain: () => pending };

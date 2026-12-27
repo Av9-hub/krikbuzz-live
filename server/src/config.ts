@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const configSchema = z.object({
+  TRUST_LOCAL_PROXY: z.enum(["true", "false"]).optional(),
   MATCH_AI_ENABLED: z.enum(["true", "false"]).optional(),
   CLOUDFLARE_WORKERS_FREE: z.enum(["true", "false"]).optional(),
   CLOUDFLARE_ACCOUNT_ID: z

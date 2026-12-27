@@ -36,8 +36,11 @@ export function createApp(
   simulator = createSimulator(),
   chat: ChatOptions = {},
   generate?: Generate,
+  behindLocalProxy = false,
 ) {
   const app = express();
+  // Caddy overwrites forwarded headers and is the only public entry point.
+  if (behindLocalProxy) app.set("trust proxy", "loopback");
   app.use(helmet()); //middleware | when we send response to browser,it includes HTTP headers. Helmet configures these headers to reduce common security risks.
   app.use(cors({ origin: [clientOrigin], credentials: true }));
   app.use(express.json({ limit: "16kb" })); //parses incoming paylaod data from json to js object and limit the size of incoming request body to 16kb || default 100kb

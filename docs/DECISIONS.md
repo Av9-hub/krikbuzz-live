@@ -112,3 +112,9 @@ See [feasibility](FEASIBILITY.md) for published limits and estimates. Continuous
 ## Module 10 · 27 December
 
 The developer requested frontend integration. A read-only scorecard extension exposes stored player figures without changing required contracts or adding roster data to each delivery. Local review uses a disposable replica set. Deployment and continuous AI remain separate decisions.
+
+## Module 11 · 27 December
+
+Local follow-up approved separately. Use a single constrained AI tool plan per question. Server formatting preserves relationships between players and statistics. Keep narrow deterministic reads on provider failure. Use a private prediction lookup to avoid exposing picks on the public leaderboard. Display the authenticated name directly. Deployment of these changes awaits approval.
+
+Approved one five-minute local AI run only. Both saved flags remain false. Timer changed to 2.7 seconds to absorb observed commit jitter. Trust loopback forwarding only with the dedicated Caddy configuration. No infrastructure provider approved. Public verification and sustained AI are release blockers.

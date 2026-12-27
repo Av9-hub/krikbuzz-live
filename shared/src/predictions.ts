@@ -4,6 +4,10 @@ export interface PredictionWindow {
   innings: number;
   over: number;
 }
+export interface MyPrediction extends PredictionWindow {
+  bucket: Bucket;
+  status: "PENDING" | "SETTLED" | "VOID";
+}
 export interface PredictionRequest extends Omit<PredictionWindow, "cycleId"> {
   cycleId?: number;
   bucket: Bucket;

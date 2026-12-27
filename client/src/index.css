@@ -22,6 +22,28 @@ header {
 }
 header .wrap {
   padding-block: 16px;
+  flex-wrap: wrap;
+}
+.account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  min-width: 0;
+}
+.account bdi {
+  max-width: min(40vw, 18rem);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+.pick .between {
+  background: #f0fbf6;
+  color: var(--green);
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 14px;
 }
 .between,
 .brand,
