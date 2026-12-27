@@ -37,7 +37,7 @@ Guests can follow live scores and WebSocket updates, replay deliveries and read 
 | Module 7 | Predictions, live current-cycle standings and guest sign-in implemented locally. API settlement and browser leaderboard checked locally |
 | Module 8 | Persistent fan chat, pagination, rate limiting and Cloudflare adapter implemented. Granite checked on 23 synthetic cases. Continuous use disabled |
 | Module 9 | Durable commentary jobs, labelled fallbacks, Ask tools and UI implemented locally. Finite Workers Free smoke checks passed after retries. Sustained coverage unverified |
-| Mobile UX / accessibility | Module 10 integrated locally. Responsive views, keyboard controls and live status. Screen-reader audit pending |
+| Mobile UX / accessibility | Module 10 integrated locally. Combined predictions and standings, scorecard rates and live-only score highlights. Responsive views, keyboard controls and live status. Screen-reader audit pending |
 | Module 1 | Local build, tooling, startup and Express smoke test verified |
 | Hosting and deployment | [Live Azure site](https://krikbuzz-live.malaysiawest.cloudapp.azure.com) · HTTPS and single-client WSS replay passed. Reboot, incognito and load checks pending |
 | Redis and AI innings summary | Optional, not implemented |
@@ -63,11 +63,11 @@ On 27 Dec 2026, 50 local clients each received all 20 consecutive commits in ord
 
 ## Commentary and Ask the Match
 
-Local update awaiting deployment approval. Cloudflare can select up to four validated tools in one request. Try “Which side is batting and how much more do they need to win?” The server builds each answer from the same match snapshot. Unsupported calls and unavailable facts cause a refusal. Complex wording can still be misclassified.
+Local update awaiting deployment approval. Ask uses a single Cloudflare request for up to four operations, including rankings, comparisons, numeric filtering, aggregation and match facts. The server validates the plan and computes all answers from one committed snapshot. See [actual questions, answers, quota usage and limits](docs/ASK_VERIFICATION.md).
 
 Every new ball includes a factual fallback. The latest ten entries show AI or Fallback. Only validated model lines count as AI. The worker stores jobs even when inference is off. Watch pending and failed counts in aiJobs. Enabling the worker later also processes the backlog. Existing balls from before Module 9 are unchanged.
 
-Ask accepts focused English questions such as "Who is the top scorer?", "Current score", "Batting stats for Avi", "Bowling stats for Rishi", "Over 1", "Last six balls" and "Who won the last match?". Sign in to ask. The backend formats stored facts. Exact supported questions still work through local tools if the provider is offline. Unsupported questions receive a refusal.
+Sign in to ask. Try “Compare Avi and Neel on runs”, “Who has the highest strike rate?” or “What’s the score and who has taken the most wickets?” Answers depend on participation in the current match. The AI handles informal language when enabled. With AI disabled only a limited set of simple questions works. Clarifications require a new standalone question. Rejected or unavailable requests receive a safe refusal.
 
 ### Free quota check
 
@@ -83,7 +83,7 @@ Obvious instruction overrides are blocked locally. Only message text and moderat
 
 ## Predictions
 
-The local header shows the registered name after login or session restoration. The prediction panel replaces the open over's buttons with the saved bucket, innings, over and status. It checks the signed-in user's pick again on refresh and replay completion. The next eligible over has its own choices.
+The local header shows the registered name after login or session restoration. The prediction panel replaces the open over's buttons with the saved bucket, innings, over and status. It checks the signed-in user's pick again on refresh and replay completion. The next eligible over has its own choices. Predictions includes the latest settled points, top three standings, your rank and an expandable full table. The striker and current bowler use symbols on plain rows. Scorecards and Ask player summaries use the same strike rate and economy calculations. A dash means no denominator is available. Wicket cards show the batter, bowler and team score after the delivery. The simulator does not record dismissal methods.
 
 Open the demo and select a run bucket. Guests sign in or register, then choose again for the currently open over. Fans and admins get one pick per over. The first delivery locks it, including a wide or no-ball. Runs include extras. Exact picks earn 10, adjacent picks 3 and all others 0. The public table updates after settlement and resets when a new cycle begins. Ties share rank (1, 1, 3).
 

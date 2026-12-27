@@ -4,6 +4,7 @@ import { authenticate, requireRole } from "../auth/authorization.js";
 import {
   buckets,
   readLeaderboard,
+  recentPredictions,
   readPrediction,
   submitPrediction,
 } from "./predictions.js";
@@ -31,18 +32,28 @@ export function predictionRouter(secret: string) {
     async (req, res) => {
       const window = windowQuery.safeParse(req.query);
       if (!window.success)
-        return res
-          .status(400)
-          .json({
-            code: "INVALID_WINDOW",
-            message: "Invalid prediction window.",
-          });
+        return res.status(400).json({
+          code: "INVALID_WINDOW",
+          message: "Invalid prediction window.",
+        });
       const prediction: MyPrediction | null = await readPrediction(
         String(req.params.id),
         req.user!.id,
         window.data,
       );
       res.set("Cache-Control", "private, no-store").json({ prediction });
+    },
+  );
+  router.get(
+    "/:id/predictions/recent",
+    authenticate(secret),
+    requireRole("fan", "admin"),
+    async (req, res) => {
+      const predictions = await recentPredictions(
+        String(req.params.id),
+        req.user!.id,
+      );
+      res.set("Cache-Control", "private, no-store").json({ predictions });
     },
   );
   router.post(

@@ -83,9 +83,24 @@ test("private predictions restore by authenticated owner and exact window", asyn
       prediction: { ...window, bucket: "6-10", status: "PENDING" },
     });
   await mine(1).expect(200, { prediction: null });
+  const recent = path + "predictions/recent";
+  await api.get(recent).expect(401);
+  await api
+    .get(recent)
+    .auth(tokens[1], { type: "bearer" })
+    .expect(200, { predictions: [] });
   await play(1, 6);
   await mine(0, 2).expect(200, { prediction: null });
   expect((await mine()).body.prediction.status).toBe("SETTLED");
+  await api
+    .get(recent)
+    .auth(tokens[0], { type: "bearer" })
+    .expect("Cache-Control", /no-store/)
+    .expect(200, {
+      predictions: [
+        { ...window, bucket: "6-10", points: 10, status: "SETTLED" },
+      ],
+    });
 });
 
 test("public standings, authenticated input, unknown match and unopened overs", async () => {

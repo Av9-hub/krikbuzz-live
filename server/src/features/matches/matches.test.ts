@@ -185,7 +185,11 @@ test("admin delivery, replay and public score agree on the committed ball", asyn
     runs: 4,
     fours: 1,
     striking: true,
+    strikeRate: 400,
   });
+  expect(card.body.current.bowlers[0].economy).toBe(24);
+  expect(card.body.current.batters[1].strikeRate).toBeNull();
+  expect(card.body.current.bowlers[1].economy).toBeNull();
   await api.get("/api/matches/unknown/scorecard").expect(404);
   expect(list.matches[0].lastSeq).toBe(simulated.ball.seq);
   expect(list.matches[0].score).toEqual(simulated.ball.scoreAfter);

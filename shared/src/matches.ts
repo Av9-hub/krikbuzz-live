@@ -67,12 +67,14 @@ export interface InningsCard {
     out: boolean;
     active: boolean;
     striking: boolean;
+    strikeRate: number | null;
   }[];
   bowlers: {
     name: string;
     legalBalls: number;
     runs: number;
     wickets: number;
+    economy: number | null;
     active: boolean;
   }[];
 }

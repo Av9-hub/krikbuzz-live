@@ -30,11 +30,9 @@ test("render the restored name and private pick only for its owner and over", as
   const cache = predictionsApi.util.upsertQueryData;
   await store.dispatch(cache("leaderboard", undefined, board));
   await store.dispatch(
-    cache(
-      "myPrediction",
-      { userId: user.id, open },
-      { prediction: { ...open, bucket: "6-10", status: "PENDING" } },
-    ),
+    cache("recentPredictions", user.id, {
+      predictions: [{ ...open, bucket: "6-10", status: "PENDING", points: 0 }],
+    }),
   );
   const html = render();
   expect(html).toContain(">Anita Rao</bdi>");
@@ -48,13 +46,39 @@ test("render the restored name and private pick only for its owner and over", as
     cache("leaderboard", undefined, { ...board, open: next }),
   );
   await store.dispatch(
-    cache(
-      "myPrediction",
-      { userId: user.id, open: next },
-      { prediction: null },
-    ),
+    cache("recentPredictions", user.id, {
+      predictions: [{ ...open, bucket: "6-10", status: "SETTLED", points: 10 }],
+    }),
   );
   expect(render()).toContain('class="buckets"');
+  expect(render()).toContain("Settled · +10 pts");
   store.dispatch(auth.actions.signedOut());
+  expect(render()).not.toContain("Settled");
   expect(render()).not.toContain(user.name);
+});
+
+test("collapsed standings show the top three and the owner's server rank", async () => {
+  store.dispatch(auth.actions.authenticated({ token: "test", user }));
+  const leaderboard = ["First", "Second", "Third", "Fourth", user.name].map(
+    (name, i) => ({
+      userId: i === 4 ? user.id : String(i),
+      name,
+      rank: i === 4 ? 4 : i + 1,
+      points: i === 4 ? 1 : 4 - i,
+    }),
+  );
+  await store.dispatch(
+    predictionsApi.util.upsertQueryData("leaderboard", undefined, {
+      cycleId: 1,
+      lastSeq: 10,
+      open: null,
+      leaderboard,
+    }),
+  );
+  const html = render();
+  expect(html).toContain("Third");
+  expect(html).not.toContain("Fourth");
+  expect(html).toContain("Your rank #4");
+  expect(html).toContain("(you)");
+  expect(html).toContain("Full leaderboard (5)");
 });

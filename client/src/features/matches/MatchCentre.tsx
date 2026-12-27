@@ -12,7 +12,6 @@ const tabs = [
   "Commentary",
   "Scorecard",
   "Predictions",
-  "Leaderboard",
   "Chat",
   "Ask the Match",
 ];
@@ -26,7 +25,7 @@ export function MatchCentre() {
   );
   const [session, logout] = api.useSessionMutation();
   const [simulate, command] = matches.useSimulateMutation();
-  const { snapshot, status, balls } = useLive();
+  const { snapshot, status, balls, liveSeq } = useLive();
   const { data: card, isError, refetch } = matches.useCardQuery();
   const login = () => dialog.current?.showModal();
   const access = { signedIn: !!user, login };
@@ -106,6 +105,7 @@ export function MatchCentre() {
           <Board
             card={card}
             balls={balls}
+            liveSeq={liveSeq}
             status={snapshot.isError ? "Disconnected" : status}
           />
         ) : (
@@ -126,36 +126,32 @@ export function MatchCentre() {
           ))}
         </nav>
         <div className="layout" data-predict={tab === "Predictions"}>
-          <section
-            className="panel"
-            aria-label={tab === "Predictions" ? "Leaderboard" : tab}
-          >
-            {tab === "Commentary" && <Feed balls={balls} />}
-            {tab === "Scorecard" &&
-              (card ? (
-                <>
-                  <Players card={card.current} full />
-                  {card.first && (
-                    <details>
-                      <summary>First innings · {card.first.team}</summary>
-                      <Players card={card.first} full />
-                    </details>
-                  )}
-                </>
-              ) : (
-                <p>Scorecard unavailable</p>
-              ))}
+          {tab !== "Predictions" && (
+            <section className="panel" aria-label={tab}>
+              {tab === "Commentary" && <Feed balls={balls} />}
+              {tab === "Scorecard" &&
+                (card ? (
+                  <>
+                    <Players card={card.current} full />
+                    {card.first && (
+                      <details>
+                        <summary>First innings · {card.first.team}</summary>
+                        <Players card={card.first} full />
+                      </details>
+                    )}
+                  </>
+                ) : (
+                  <p>Scorecard unavailable</p>
+                ))}
 
-            {(tab === "Leaderboard" || tab === "Predictions") && (
-              <Predictions ranks login={login} />
-            )}
-            {tab === "Chat" && <Chat {...access} />}
-            {tab === "Ask the Match" && <Ask {...access} />}
-          </section>
+              {tab === "Chat" && <Chat {...access} />}
+              {tab === "Ask the Match" && <Ask {...access} />}
+            </section>
+          )}
           <aside
             className="panel"
             data-selected={tab === "Predictions"}
-            aria-label="Predictions"
+            aria-label="Predictions and leaderboard"
           >
             {picks}
           </aside>

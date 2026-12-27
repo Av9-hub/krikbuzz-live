@@ -91,21 +91,29 @@ test("Ask authenticates, rate limits independently and refuses injection before 
 test("mocked tool selection uses committed totals, player stats and extras only", async () => {
   await play(4, 1, "wide", 2);
   for (const [q, tool, expected] of [
-    ["Who is the top scorer?", "get_top_scorer", "Avi with 5 runs"],
-    ["Current score", "get_match_score", "8/0 after 0.3"],
+    [
+      "Who is the top scorer?",
+      { op: "highest", metric: "runs" },
+      "Highest runs: Avi (5).",
+    ],
+    ["Current score", { op: "get", metric: "score" }, "8/0 after 0.3"],
     [
       "How many runs has Avi scored?",
-      "get_batter_stats:avi",
-      "5 runs from 2 balls",
+      { op: "get", metric: "runs", player: "Avi" },
+      "Runs: Avi 5.",
     ],
     [
-      "Bowling stats for Rishi",
-      "get_bowler_stats:rishi",
-      "8 runs in 3 legal balls",
+      "What is Rishi's economy?",
+      { op: "get", metric: "economy", player: "Rishi" },
+      "Economy: Rishi 16.00.",
     ],
-    ["Over 1", "get_over_stats:1", "8 runs including extras"],
-    ["Last six balls", "get_recent_balls", "four, one run, wide, two runs"],
-  ]) {
+    ["Over 1", { op: "get", metric: "over" }, "8 runs including extras"],
+    [
+      "Last six balls",
+      { op: "get", metric: "recent" },
+      "four, one run, wide, two runs",
+    ],
+  ] as const) {
     model.mockResolvedValueOnce(JSON.stringify({ calls: [tool] }));
     const { body } = await ask(q).expect(200);
     expect(Object.keys(body)).toEqual(["answer"]);
@@ -113,22 +121,53 @@ test("mocked tool selection uses committed totals, player stats and extras only"
   }
 });
 
+test("bowling rankings use legal balls, preserve ties and correct a reversed direction", async () => {
+  const question = "bowler with minimum economy";
+  model.mockRejectedValue(new Error("offline"));
+  await play("wide");
+  expect((await ask(question)).body.answer).toContain("not available");
+  await play(1, 0, 0, 0, 0, "wicket", "wide");
+  expect((await ask(question)).body.answer).toBe(
+    "Lowest economy: Rishi (2.00 runs per over).",
+  );
+  await play(0, 0, 0);
+  model.mockResolvedValueOnce('{"calls":[{"op":"lowest","metric":"economy"}]}');
+  expect((await ask("Who has the lowest economy rate?")).body.answer).toBe(
+    "Lowest economy: Rishi, Kunal (2.00 runs per over).",
+  );
+  await play(0);
+  expect((await ask(question)).body.answer).toBe(
+    "Lowest economy: Kunal (1.50 runs per over).",
+  );
+  expect((await ask("Bowler with highest wicket")).body.answer).toContain(
+    "Rishi (1)",
+  );
+  model.mockResolvedValueOnce(
+    '{"calls":[{"op":"highest","metric":"economy"}]}',
+  );
+  expect((await ask(question)).body.answer).toBe(
+    "Lowest economy: Kunal (1.50 runs per over).",
+  );
+});
+
 test("mocked multi-part calls share a snapshot and reject invented relationships", async () => {
   await play(4, ...Array<Delivery>(10).fill("wicket"), "wide");
-  model.mockResolvedValueOnce('{"calls":["get_innings","get_chase"]}');
+  model.mockResolvedValueOnce(
+    '{"calls":[{"op":"get","metric":"innings"},{"op":"get","metric":"chase"}]}',
+  );
   expect(
     (await ask("Which side is batting and what do they still need?")).body
       .answer,
   ).toBe(
-    "Hill Comets are batting in the second innings. Hill Comets need 4 runs from 120 balls to win. Target 5.",
+    "Hill Comets are batting in the second innings. Hill Comets need 4 runs from 120 balls to win.",
   );
   for (const call of [
-    "get_batter_stats:avi",
-    "get_over_stats:3",
-    "unsupported",
+    { op: "get", metric: "runs", player: "Avi" },
+    { op: "get", metric: "over" },
+    { op: "get", metric: "unsupported" },
   ]) {
     model.mockResolvedValueOnce(
-      JSON.stringify({ calls: ["get_innings", call] }),
+      JSON.stringify({ calls: [{ op: "get", metric: "innings" }, call] }),
     );
     expect(
       (await ask("Which innings and how is Milan doing?")).body.answer,
@@ -144,7 +183,7 @@ test("untrusted tool names, wrong intents, invented numbers and unavailable stat
   await play(6);
   for (const output of [
     "get_users",
-    "get_match_score",
+    { op: "get", metric: "score" },
     "get_top_scorer 999",
     '{"query":"drop"}',
   ]) {
@@ -152,7 +191,7 @@ test("untrusted tool names, wrong intents, invented numbers and unavailable stat
     expect((await ask("Top scorer")).body.answer).toContain("not available");
   }
   model.mockRejectedValue(new Error("timeout"));
-  expect((await ask("Top scorer")).body.answer).toContain("Avi with 6");
+  expect((await ask("Top scorer")).body.answer).toContain("Avi (6)");
   expect((await ask("Over 20")).body.answer).toContain("not available");
   expect((await ask("Batting stats for unknown")).body.answer).toContain(
     "not available",
@@ -162,12 +201,139 @@ test("untrusted tool names, wrong intents, invented numbers and unavailable stat
 test("previous result is read from the finished cycle and top scorer resets", async () => {
   await play(...Array<Delivery>(10).fill("wicket"), "wide");
   model
-    .mockResolvedValueOnce('{"calls":["get_match_result"]}')
-    .mockResolvedValueOnce('{"calls":["get_top_scorer"]}');
+    .mockResolvedValueOnce('{"calls":[{"op":"get","metric":"previous"}]}')
+    .mockResolvedValueOnce('{"calls":[{"op":"highest","metric":"runs"}]}');
   expect((await ask("Who won the last match?")).body.answer).toContain(
     "Hill Comets won by 10 wickets",
   );
   expect((await ask("Top scorer")).body.answer).toContain("not available");
+});
+
+test("structured plans bind statistics to named players and reject swaps", async () => {
+  await play(4, 1, 6);
+  const q = "How many runs did Avi score and how many sixes did Neel hit?";
+  const runs = { metric: "runs", op: "get", player: "Avi" };
+  const sixes = { metric: "sixes", op: "get", player: "Neel" };
+  model.mockResolvedValueOnce(JSON.stringify({ calls: [runs, sixes] }));
+  expect((await ask(q)).body.answer).toBe("Runs: Avi 5. Sixes: Neel 1.");
+  for (const calls of [
+    [
+      { ...runs, player: "Neel" },
+      { ...sixes, player: "Avi" },
+    ],
+    [runs],
+    [{ ...runs, player: "Kohli" }, sixes],
+    [{ ...runs, query: { $gt: 0 } }, sixes],
+  ]) {
+    model.mockResolvedValueOnce(JSON.stringify({ calls }));
+    expect((await ask(q)).body.answer).toContain("not available");
+  }
+});
+
+test("comparisons, thresholds, totals, rankings and explicit ambiguity", async () => {
+  await play(4, 1, 6, 0, 4, 1);
+  const cases = [
+    [
+      "Compare Avi and Neel by runs",
+      {
+        calls: [
+          { metric: "runs", op: "compare", player: "Avi" },
+          { metric: "runs", op: "compare", player: "Neel" },
+        ],
+      },
+      "Runs: Avi 5, Neel 11.",
+    ],
+    [
+      "How many sixes in total?",
+      { calls: [{ metric: "sixes", op: "sum" }] },
+      "Total sixes: 1.",
+    ],
+    [
+      "Who has at least 10 runs?",
+      { calls: [{ metric: "runs", op: "list" }], filter: "runs>=10" },
+      "Runs: Neel 11.",
+    ],
+    [
+      "Who has at least 10 runs?",
+      { calls: [{ metric: "runs", op: "list" }], filter: "runs>10" },
+      "not available",
+    ],
+    [
+      "Which players faced more than 5 balls?",
+      { calls: [{ metric: "balls", op: "list" }], filter: "balls>2" },
+      "not available",
+    ],
+    [
+      "Who is the best player?",
+      { calls: [{ metric: "runs", op: "highest" }] },
+      "Which player or statistic",
+    ],
+    [
+      "batsmen with highest strike rat",
+      { calls: [{ metric: "strikeRate", op: "highest" }] },
+      "Highest strike rate: Neel (275.00).",
+    ],
+    [
+      "top 2 batters by runs",
+      { calls: [{ metric: "runs", op: "highest" }] },
+      "Highest runs: Neel 11, Avi 5.",
+    ],
+    [
+      "How many runs were scored in over 1?",
+      { calls: [{ op: "get", metric: "over" }] },
+      "16 runs including extras",
+    ],
+  ] as const;
+  for (const [q, plan, expected] of cases) {
+    model.mockResolvedValueOnce(JSON.stringify(plan));
+    expect((await ask(q)).body.answer).toContain(expected);
+  }
+});
+
+test("restrict stats to the batting or bowling side and reject unplayed innings", async () => {
+  await play(4, 1, 6, 0, 4, 1);
+  for (const [question, metric, op, expected] of [
+    ["Average runs for Harbour Kites", "runs", "average", "Mean runs: 8.00."],
+    [
+      "How many Hill Comets bowlers have played?",
+      "legalBalls",
+      "count",
+      "1 bowler.",
+    ],
+    ["Highest runs for Hill Comets", "runs", "highest", "not available"],
+    [
+      "Highest strike rate in second innings",
+      "strikeRate",
+      "highest",
+      "not available",
+    ],
+    [
+      "Lowest economy for Hill Comets",
+      "economy",
+      "lowest",
+      "Lowest economy: Rishi (16.00 runs per over).",
+    ],
+  ]) {
+    model.mockResolvedValueOnce(JSON.stringify({ calls: [{ metric, op }] }));
+    expect((await ask(question)).body.answer).toContain(expected);
+  }
+});
+
+test("only completed maidens and the original snapshot survive a concurrent delivery", async () => {
+  await play(0, 0, 0, 0, 0);
+  model.mockImplementationOnce(async () => {
+    await play(0);
+    return JSON.stringify({
+      calls: [{ metric: "maidens", op: "get", player: "Rishi" }],
+    });
+  });
+  expect((await ask("Rishi maidens?")).body.answer).toBe("Maidens: Rishi 0.");
+  model.mockResolvedValueOnce(
+    JSON.stringify({
+      calls: [{ metric: "maidens", op: "get", player: "Rishi" }],
+    }),
+  );
+  expect((await ask("Rishi maidens?")).body.answer).toBe("Maidens: Rishi 1.");
 });
 
 test("mocked AI waits outside the live path, accepts only grounded rows and broadcasts after commit", async () => {

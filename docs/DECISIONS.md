@@ -118,3 +118,13 @@ The developer requested frontend integration. A read-only scorecard extension ex
 Local follow-up approved separately. Use a single constrained AI tool plan per question. Server formatting preserves relationships between players and statistics. Keep narrow deterministic reads on provider failure. Use a private prediction lookup to avoid exposing picks on the public leaderboard. Display the authenticated name directly. Deployment of these changes awaits approval.
 
 Approved one five-minute local AI run only. Both saved flags remain false. Timer changed to 2.7 seconds to absorb observed commit jitter. Trust loopback forwarding only with the dedicated Caddy configuration. No infrastructure provider approved. Public verification and sustained AI are release blockers.
+
+## Match centre refinements
+
+Local implementation uses a separate authenticated recent-picks read to preserve the existing exact-window and public response shapes. Points come from settlement. Rates are derived at read time. The highlighted wicket shows the team score after dismissal because the event lacks individual innings totals and dismissal method. Deployment pending approval.
+
+Use plain player rows with striker and bowler symbols. Include every bowler with at least one legal delivery in economy rankings and show all tied leaders.
+
+## Ask statistics and inference
+
+Use constrained Cloudflare parameter selection and backend-only statistics. Bind numeric thresholds to the question and validate individual player associations. Share a single team and innings scope per plan and allow a single numeric condition on one call. Where the evidence cannot validate a plan, decline or clarify. Keep provider flags unchanged outside the finite verification processes. Developer review and deployment approval pending.

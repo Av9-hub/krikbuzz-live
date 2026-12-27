@@ -29,6 +29,7 @@ test("mock browser socket ignores duplicates and reconnects from last applied se
   }
   vi.stubGlobal("WebSocket", FakeSocket);
   vi.stubGlobal("location", new URL("https://example.org/"));
+  const liveFlags: boolean[] = [];
   const applied: number[] = [];
   const refresh = vi.fn();
   const chat = vi.fn();
@@ -37,7 +38,10 @@ test("mock browser socket ignores duplicates and reconnects from last applied se
   const stop = subscribeToMatch(
     "demo",
     7,
-    (ball) => applied.push(ball.seq),
+    (ball, live) => {
+      liveFlags.push(live);
+      applied.push(ball.seq);
+    },
     refresh,
     chat,
     commentary,
@@ -63,6 +67,15 @@ test("mock browser socket ignores duplicates and reconnects from last applied se
   expect(sockets[1].url.searchParams.get("since")).toBe("8");
   for (const seq of [9, 10, 11]) sockets[1].sendBall(seq);
   expect(applied).toEqual([8, 9, 10, 11]);
+  sockets[1].onmessage?.({
+    data: JSON.stringify({
+      type: "replay_complete",
+      matchId: "demo",
+      lastSeq: 11,
+    }),
+  });
+  sockets[1].sendBall(12);
+  expect(liveFlags).toEqual([true, false, false, false, true]);
   stop();
   vi.runAllTimers();
   expect(sockets).toHaveLength(2);

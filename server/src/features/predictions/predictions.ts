@@ -1,5 +1,6 @@
 import mongoose, { model, Schema, type ClientSession } from "mongoose";
 import type {
+  RecentPrediction,
   Bucket,
   PredictionRequest,
   Leaderboard,
@@ -33,6 +34,19 @@ schema.index(
 schema.index({ matchId: 1, cycleId: 1, innings: 1, over: 1, status: 1 });
 schema.index({ matchId: 1, cycleId: 1, status: 1, userId: 1 });
 export const Prediction = model("Prediction", schema);
+
+// Two overs can be pending at once. Keep the previous result visible too.
+export async function recentPredictions(
+  matchId: string,
+  userId: string,
+): Promise<RecentPrediction[]> {
+  return Prediction.find({ matchId, userId })
+    .readConcern("majority")
+    .sort({ cycleId: -1, innings: -1, over: -1 })
+    .limit(3)
+    .select("-_id cycleId innings over bucket status points")
+    .lean();
+}
 
 export async function readPrediction(
   matchId: string,

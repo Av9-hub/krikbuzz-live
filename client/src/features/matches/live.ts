@@ -45,6 +45,7 @@ export const matches = api.injectEndpoints({
 export function useLive() {
   const snapshot = matches.useSnapshotQuery();
   const [status, setStatus] = useState("Connecting");
+  const [liveSeq, setLiveSeq] = useState<number>();
   const [balls, setBalls] = useState<MatchBall[]>([]);
   useEffect(() => {
     const initial = snapshot.data;
@@ -56,7 +57,8 @@ export function useLive() {
     return subscribeToMatch(
       "demo",
       initial.last,
-      (ball) => {
+      (ball, live) => {
+        setLiveSeq(live ? ball.seq : undefined);
         setBalls((previous) => [...previous.slice(-9), ball]);
         refresh("Card");
       },
@@ -64,10 +66,11 @@ export function useLive() {
       () => refresh("Chat"),
       () => refresh("Commentary"),
       (value) => {
+        if (value !== "Live") setLiveSeq(undefined);
         setStatus(value);
         if (value === "Live") refresh("Card");
       },
     );
   }, [snapshot.data]);
-  return { snapshot, status, balls };
+  return { snapshot, status, balls, liveSeq };
 }

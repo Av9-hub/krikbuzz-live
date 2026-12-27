@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { MatchCard, InningsCard, MatchSummary } from "@krikbuzz/shared";
-import { teams, scorecard } from "../cricket/cricket.js";
+import { teams, scorecard, economy, strikeRate } from "../cricket/cricket.js";
 import { Ball, Match } from "./match-models.js";
 
 export const cursor = z
@@ -57,6 +57,7 @@ function inningsCard(
         name,
         runs,
         balls,
+        strikeRate: strikeRate(runs, balls),
         fours,
         sixes,
         out,
@@ -69,6 +70,7 @@ function inningsCard(
       legalBalls,
       runs,
       wickets,
+      economy: economy(runs, legalBalls),
       active: live && index === i.bowler,
     })),
   };

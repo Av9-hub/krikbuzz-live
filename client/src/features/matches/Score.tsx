@@ -14,7 +14,7 @@ function Outcome({ ball }: { ball: MatchBall }) {
   return (
     <span
       className="ball"
-      data-value={label}
+      data-value={ball.battingRuns || label}
       title={typeof d === "object" ? "No ball" : String(d)}
     >
       {label}
@@ -38,16 +38,29 @@ export function Feed({ balls }: { balls: MatchBall[] }) {
             data?.find((item) => item.ballSeq === b.seq)?.commentary ??
             b.commentary;
           return (
-            <li className="delivery" key={b.seq}>
+            <li
+              className="delivery"
+              key={b.seq}
+              data-event={b.delivery === "wicket" ? "wicket" : b.battingRuns}
+            >
               <strong>{b.scoreAfter.overs}</strong>
               <Outcome ball={b} />
               <div>
+                {b.delivery === "wicket" && (
+                  <div className="dismissal">
+                    Wicket · {b.batter} out <small>Bowler {b.bowler}</small>
+                  </div>
+                )}
                 <b>
                   {b.scoreAfter.runs}/{b.scoreAfter.wickets}
                 </b>{" "}
                 <small>
                   · Innings {b.innings} ·{" "}
-                  {line?.source === "ai" ? "AI" : "Fallback"}
+                  {line
+                    ? line.source === "ai"
+                      ? "AI"
+                      : "Fallback"
+                    : "Pending"}
                 </small>
                 <p>{line?.text ?? "Awaiting commentary"}</p>
               </div>
@@ -82,6 +95,7 @@ export function Players({
             <th>B</th>
             <th>4s</th>
             <th>6s</th>
+            <th title="Strike rate">SR</th>
           </tr>
         </thead>
         <tbody>
@@ -98,6 +112,7 @@ export function Players({
                 <td>{b.balls}</td>
                 <td>{b.fours}</td>
                 <td>{b.sixes}</td>
+                <td>{b.strikeRate?.toFixed(2) ?? "—"}</td>
               </tr>
             ))}
         </tbody>
@@ -109,6 +124,7 @@ export function Players({
             <th>Balls</th>
             <th>R</th>
             <th>W</th>
+            <th title="Economy">Econ</th>
           </tr>
         </thead>
         <tbody>
@@ -116,15 +132,24 @@ export function Players({
             .filter((b) => full || b.active)
             .map((b) => (
               <tr key={b.name}>
-                <th>{b.name}</th>
+                <th>
+                  {b.name}
+                  {b.active && <em aria-label="current bowler"> •</em>}
+                </th>
                 <td>{b.legalBalls}</td>
                 <td>{b.runs}</td>
                 <td>{b.wickets}</td>
+                <td>{b.economy?.toFixed(2) ?? "—"}</td>
               </tr>
             ))}
         </tbody>
       </table>
-      {full && <p>Extras {card.extras} · * On strike</p>}
+      {full && (
+        <p>
+          Extras {card.extras}{" "}
+          {card.batters.some((b) => b.striking) && "· * On strike · • Bowling"}
+        </p>
+      )}
     </>
   );
 }
@@ -133,10 +158,12 @@ export function Board({
   card,
   balls,
   status,
+  liveSeq,
 }: {
   card: MatchCard;
   balls: MatchBall[];
   status: string;
+  liveSeq?: number;
 }) {
   const last = balls.at(-1);
   const score =
@@ -147,6 +174,15 @@ export function Board({
     last.innings === (card.first ? 2 : 1)
       ? last.scoreAfter
       : card.current.score;
+  const pulse =
+    status === "Live" &&
+    last &&
+    last.seq === liveSeq &&
+    last.seq >= card.lastSeq &&
+    last.cycleId === card.cycleId &&
+    last.innings === (card.first ? 2 : 1) &&
+    !last.inningsEnded &&
+    (last.totalRuns > 0 || last.delivery === "wicket");
   const recent = balls
     .filter(
       (b) => b.cycleId === card.cycleId && b.innings === (card.first ? 2 : 1),
@@ -165,7 +201,16 @@ export function Board({
           {card.current.team} <span>vs {card.opponent}</span>
         </h1>
         <div className="score" aria-live="polite">
-          <strong>
+          <strong
+            key={pulse ? liveSeq : "steady"}
+            className={
+              pulse
+                ? last.delivery === "wicket"
+                  ? "pulse loss"
+                  : "pulse"
+                : undefined
+            }
+          >
             {score.runs}/{score.wickets}
           </strong>
           <b>

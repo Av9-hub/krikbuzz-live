@@ -8,6 +8,9 @@ export interface MyPrediction extends PredictionWindow {
   bucket: Bucket;
   status: "PENDING" | "SETTLED" | "VOID";
 }
+export interface RecentPrediction extends MyPrediction {
+  points: number;
+}
 export interface PredictionRequest extends Omit<PredictionWindow, "cycleId"> {
   cycleId?: number;
   bucket: Bucket;

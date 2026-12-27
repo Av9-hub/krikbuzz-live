@@ -83,13 +83,20 @@ export function createMatch(): Match {
   };
 }
 
+export function strikeRate(runs: number, balls: number) {
+  return balls ? (runs * 100) / balls : null;
+}
+export function economy(runs: number, legalBalls: number) {
+  return legalBalls ? (runs * 6) / legalBalls : null;
+}
+
 export function scorecard({ runs, wickets, legalBalls }: Innings): Score {
   return {
     runs,
     wickets,
     legalBalls,
     overs: Math.floor(legalBalls / 6) + "." + (legalBalls % 6),
-    runRate: legalBalls ? (runs * 6) / legalBalls : 0,
+    runRate: economy(runs, legalBalls) ?? 0,
   };
 }
 

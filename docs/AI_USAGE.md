@@ -129,3 +129,13 @@ Integrated the public match centre, scorecard route and stream status. Reviewed 
 Reviewed assessment and provider limits, tested an isolated production build with real Workers Free Granite using both process-only flags, and prepared Caddy and systemd templates. Five-minute automatic stop, 29 requests, 14.2228 reported neurons. At cutoff 96/98 deliveries had AI text (98.0%), two were pending, none failed. Three moderation responses and one Ask response were recorded. Synthetic route checks verified allowed and blocked chat, grounded top scorer and a local refusal. Chrome showed live AI, signup, restored sessions, chat and standings. Separate 50-socket reconnect test passed. No deployed URL or external credentials recorded.
 
 Adjusted simulator scheduling and opt-in reverse proxy trust, added tests and updated estimates. npm run build, npm run lint and npm run format:check passed. npm test -- --reporter=verbose passed 77/77. Loopback maximum was 5.93 ms for 1,000 receipts. Pattern checks across 11 reachable Git commits found no matching secrets or sensitive paths. Current JWT and Cloudflare values were absent from the reviewed patches. This is a limited scan. No deployment, continuous AI approval or SLA claim.
+
+## Match centre refinements
+
+Codex implemented combined predictions and standings, private recent picks, derived scorecard rates shared with Ask, wicket presentation and replay-aware highlights. Local targeted tests passed (44 distinct cases across seven files), including isolated MongoDB route tests, mocked AI, simulated sockets and static React rendering. Lint and the production build with typechecks passed. Vite needed a retry outside the sandbox. No live AI call, browser walkthrough or deployment for this update.
+
+Codex restored plain player rows and added match-wide bowling rankings. The 13 focused route and render tests passed, including mocked AI and outage cases. Targeted lint and workspace typechecks passed. No live provider check.
+
+## Ask statistics verification
+
+Codex implemented reusable domain queries and tested Granite 4.0 H Micro with synthetic questions on disposable MongoDB. [Review each answer and usage](ASK_VERIFICATION.md). Three full passes and four filter checks consumed 31.37373 reported neurons, with two attempts missing usage. The final full pass matched 16/17 and the separate filter retest passed. Offline replay after cleanup reproduced 17/17 selected responses. Server build, targeted lint and 16 focused tests passed. Route tests used mocked inference. No persistent activation, paid service or deployment.

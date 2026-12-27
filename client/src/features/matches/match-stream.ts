@@ -10,7 +10,7 @@ import type {
 export function subscribeToMatch(
   matchId: string,
   since: number,
-  apply: (ball: BallEvent) => void,
+  apply: (ball: BallEvent, live: boolean) => void,
   refreshLeaderboard?: () => void,
   refreshChat?: () => void,
   refreshCommentary?: () => void,
@@ -22,6 +22,7 @@ export function subscribeToMatch(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let socket: WebSocket;
   function connect() {
+    let live = false;
     const url = new URL("/ws", location.href);
     url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
     url.searchParams.set("matchId", matchId);
@@ -57,6 +58,7 @@ export function subscribeToMatch(
       if (event.type === "replay_complete") {
         if (event.lastSeq !== last) socket.close();
         else {
+          live = true;
           retryMs = 500;
           connection?.("Live");
           refreshLeaderboard?.();
@@ -70,7 +72,7 @@ export function subscribeToMatch(
         socket.close();
         return;
       }
-      apply(event);
+      apply(event, live);
       last = event.seq;
     };
     socket.onclose = ({ code }) => {

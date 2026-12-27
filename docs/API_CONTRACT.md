@@ -149,7 +149,13 @@ POST /api/matches/:id/ask accepts only a trimmed question of 1 to 250 UTF-16 uni
 
 Public GET /api/matches/:id/commentary returns up to ten entries newest first. Pass ?before=<ballSeq> for earlier entries. Each contains cycleId, ballSeq and commentary {source, text}. The source is "fallback" or "ai". New balls and replay include commentary. A completed AI update has type "commentary", matchId and those entry fields. It never advances seq. Clients refresh after replay.
 
+## Scorecard rates
+
+The scorecard extension includes numeric strikeRate on batters and economy on bowlers. Each is null when its denominator is zero. Presentation rounds to two decimals.
+
 ## Private prediction extension
+
+GET /api/matches/:id/predictions/recent requires fan or admin authentication and returns { predictions } with up to three of the caller's picks, newest match, innings and over first. Each includes cycleId, innings, over, bucket, status and points. Only SETTLED points are displayed. Both private reads use private, no-store caching.
 
 Authenticated GET /api/matches/:id/predictions/me?cycleId=1&innings=1&over=2 returns { prediction } for that window, or { "prediction": null } if absent. The server takes the owner from the authenticated session. The response includes only cycleId, innings, over, bucket and status on a match. The required POST and public leaderboard are unchanged.
 
@@ -164,3 +170,5 @@ Test literal route paths, required request fields, auth permissions, required re
 ### Module 10 extension
 
 Public GET /api/matches/:id/scorecard returns MatchCard (shared/src/matches.ts) with lastSeq, cycleId, current innings, opponent, first innings when complete and chase target. Unknown match returns 404.
+
+Ask clarifications use the same HTTP 200 answer string as other successful requests. Send a complete new question to clarify. The statistics plan and Cloudflare output remain internal.
