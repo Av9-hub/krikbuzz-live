@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { MatchSummary } from "@krikbuzz/shared";
-import { scorecard } from "../cricket/cricket.js";
+import type { MatchCard, InningsCard, MatchSummary } from "@krikbuzz/shared";
+import { teams, scorecard } from "../cricket/cricket.js";
 import { Ball, Match } from "./match-models.js";
 
 export const cursor = z
@@ -42,4 +42,47 @@ export function replayCursor(
     .sort({ seq: 1 })
     .lean()
     .cursor({ batchSize: 250 });
+}
+
+function inningsCard(
+  i: Parameters<typeof scorecard>[0],
+  live: boolean,
+): InningsCard {
+  return {
+    team: i.team,
+    score: scorecard(i),
+    extras: i.extras,
+    batters: i.batters.map(
+      ({ name, runs, balls, fours, sixes, out }, index) => ({
+        name,
+        runs,
+        balls,
+        fours,
+        sixes,
+        out,
+        active: live && (index === i.striker || index === i.nonStriker),
+        striking: live && index === i.striker,
+      }),
+    ),
+    bowlers: i.bowlers.map(({ name, legalBalls, runs, wickets }, index) => ({
+      name,
+      legalBalls,
+      runs,
+      wickets,
+      active: live && index === i.bowler,
+    })),
+  };
+}
+export async function matchCard(id: string): Promise<MatchCard | null> {
+  const match = await Match.findById(id).readConcern("majority").lean();
+  if (!match) return null;
+  const { seq, cycleId, current, firstInnings, target } = match.state;
+  return {
+    lastSeq: seq,
+    cycleId,
+    target,
+    opponent: teams[firstInnings ? 0 : 1].name,
+    current: inningsCard(current, true),
+    first: firstInnings ? inningsCard(firstInnings, false) : null,
+  };
 }

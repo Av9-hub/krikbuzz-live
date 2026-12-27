@@ -6,6 +6,7 @@ import { Router } from "express";
 import { authenticate, requireRole } from "../auth/authorization.js";
 import type { MatchesResponse, SimulateResponse } from "@krikbuzz/shared";
 import {
+  matchCard,
   lastSequence,
   listMatches,
   replayCursor,
@@ -42,6 +43,14 @@ export function matchRouter(
     res.json({ matches: await listMatches() } satisfies MatchesResponse);
   });
 
+  router.get("/:id/scorecard", async (req, res) => {
+    const card = await matchCard(req.params.id);
+    if (!card)
+      return res
+        .status(404)
+        .json({ code: "NOT_FOUND", message: "Match not found." });
+    res.json(card);
+  });
   router.get("/:id/balls", async (req, res) => {
     const since = cursor.safeParse(req.query.since ?? "0");
     if (!since.success)

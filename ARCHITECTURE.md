@@ -1,6 +1,6 @@
 # Krikbuzz Live — Architecture
 
-**Status:** Modules 1–6 plus predictions, fan chat, commentary and Ask implemented locally. Live AI verification and scoreboard UI remain pending. See [decisions](docs/DECISIONS.md) for open issues.
+**Status:** Modules 1–6 plus predictions, fan chat, commentary and Ask implemented locally. Module 10 integrates the responsive match centre. Live AI verification remains pending. See [decisions](docs/DECISIONS.md) for open issues.
 
 ## 1. System overview
 
@@ -37,7 +37,7 @@ Diagram shows logical service boundaries and data flow. The application, not Mon
 
 ### Modules 1–3
 
-Vite compiles React and Tailwind. The Redux Provider wraps the client and the store includes RTK Query middleware with no endpoints. Zod validates the MongoDB URI format, port and client origin. Mongoose connects and checks for a writable replica-set primary. A read inside a transaction verifies support without writing a document. Only then does Express listen on loopback.
+Vite compiles React and Tailwind. The Redux Provider wraps the client and the store includes RTK Query middleware for feature endpoints. Zod validates the MongoDB URI format, port and client origin. Mongoose connects and checks for a writable replica-set primary. A read inside a transaction verifies support without writing a document. Only then does Express listen on loopback.
 
 Helmet, exact-origin CORS and a 16 KiB JSON limit precede the public health route. The route pings MongoDB and returns the shared health response or 503. Unknown routes and request errors return safe JSON. SIGINT and SIGTERM stop the timer and new connections, allow up to ten seconds for HTTP requests, then drain queued deliveries before disconnecting Mongoose.
 
@@ -103,7 +103,7 @@ Native `ws`, endpoint `/ws?matchId=demo&since=<seq>`. Match-scoped connection re
 
 The hub allows 512 distinct pending live sequences per replay and checks for a 1 MiB outgoing backlog before each ball. Overflow disconnects that subscriber. Historical replay itself has no delivery cap. A ping every 30 seconds checks liveness. Missing the next pong causes termination. Shutdown stops upgrades and heartbeats, sends close code 1001 and gives sockets two seconds to close before termination. MongoDB disconnect waits for the hub and queued writes.
 
-The browser transport in `client/src/features/matches/match-stream.ts` takes a snapshot cursor and a synchronous application callback. It ignores duplicates, closes on gaps and reconnects from the last applied sequence with exponential backoff and jitter. It is independent of auth and awaits integration with the scoreboard UI.
+The browser transport in `client/src/features/matches/match-stream.ts` takes a snapshot cursor and a synchronous application callback. It ignores duplicates, closes on gaps and reconnects from the last applied sequence with exponential backoff and jitter. It is independent of auth and remains mounted across view changes.
 
 ```mermaid
 sequenceDiagram
@@ -185,3 +185,7 @@ Scale using load balancer and multiple WS instances, Redis pub/sub for live fan-
 - Measure storage growth, AI request/token volume and backlog before recommending a free deployment.
 
 Record actual commands, date, environment, pass/fail and measured latency in the repo; distinguish test evidence from goals.
+
+## Module 10 browser data flow
+
+The match list fixes a cursor for the initial ten deliveries from /balls. The client drops any newer rows from that request because /ws replays them from the cursor. The ten-row limit applies only to display. The latest scoreAfter can update the same innings immediately while RTK Query refreshes the public scorecard. Innings transitions and player figures come from the stored snapshot. This costs a scorecard GET per live delivery per viewer. Delayed commentary joins by sequence. Replay completion refreshes the scorecard and active secondary queries. Session changes leave the public subscription mounted.

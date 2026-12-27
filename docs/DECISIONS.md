@@ -108,3 +108,7 @@ Granite 4.0 H Micro replaces Llama 3.3 70B for moderation after the latter allow
 | UI / implementation | Layout approved. Modules 1 through 9 implemented locally. No deployment or production performance evidence. |
 
 See [feasibility](FEASIBILITY.md) for published limits and estimates. Continuous Granite feasibility remains unverified. Clock jitter, transaction delays and admin deliveries can raise required capacity above the three-second baseline. Test actual inter-delivery gaps separately from fan-out latency.
+
+## Module 10 · 27 December
+
+The developer requested frontend integration. A read-only scorecard extension exposes stored player figures without changing required contracts or adding roster data to each delivery. Local review uses a disposable replica set. Deployment and continuous AI remain separate decisions.

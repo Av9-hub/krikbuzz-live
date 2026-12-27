@@ -156,3 +156,7 @@ Allowlist names: get_match_score, get_top_scorer, get_batter_stats, get_bowler_s
 ## Contract test priority
 
 Test literal route paths, required request fields, auth permissions, required response keys, every missed seq, 50 socket clients, monotonic seq across cycle rollover, prediction concurrency, 422 abuse and no broadcast, 429 rate limit, data-grounded Ask. Do not change required shapes to accommodate frontend shortcuts.
+
+### Module 10 extension
+
+Public GET /api/matches/:id/scorecard returns MatchCard (shared/src/matches.ts) with lastSeq, cycleId, current innings, opponent, first innings when complete and chase target. Unknown match returns 404.

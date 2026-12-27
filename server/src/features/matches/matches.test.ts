@@ -176,6 +176,17 @@ test("admin delivery, replay and public score agree on the committed ball", asyn
   expect(replay.balls).toEqual([
     { ...simulated.ball, createdAt: expect.any(String) },
   ]);
+  const card = await api.get(path + "/scorecard").expect(200);
+  expect(card.body).toMatchObject({
+    lastSeq: simulated.ball.seq,
+    current: { score: simulated.ball.scoreAfter },
+  });
+  expect(card.body.current.batters[0]).toMatchObject({
+    runs: 4,
+    fours: 1,
+    striking: true,
+  });
+  await api.get("/api/matches/unknown/scorecard").expect(404);
   expect(list.matches[0].lastSeq).toBe(simulated.ball.seq);
   expect(list.matches[0].score).toEqual(simulated.ball.scoreAfter);
 });

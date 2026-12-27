@@ -1,7 +1,7 @@
 import type { Delivery, MatchResult, Score } from "@krikbuzz/shared";
 export type { Delivery } from "@krikbuzz/shared";
 
-const teams = [
+export const teams = [
   {
     name: "Harbour Kites",
     players: [

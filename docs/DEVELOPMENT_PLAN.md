@@ -71,7 +71,8 @@ Exit: fair prediction competition; only approved chat publishes, contract tests 
 - [ ] Measure Workers Free usage, accepted lines and sustained backlog with real inference.
 - [x] Grounded Q&A tools and deterministic numerical answer formatting; refusal and injection tests.
 - [ ] Ensure ball processing remains fast despite slow/failing AI.
-- [ ] UI polish, mobile layout, keyboard/screen-reader basics, empty/loading/error/reconnecting states.
+- [x] Module 10 responsive match centre, keyboard controls, live announcements, empty/loading/error/reconnecting states.
+- [ ] Verify assistive technology and authenticated reconnect flows on the deployed origin.
 - [ ] With separate approval, optional innings summary (three grounded highlights) only if mandatory work is sound.
 - [ ] Measure AI throughput/coverage and storage growth.
 

@@ -30,15 +30,9 @@ export function Chat({
   const [text, setText] = useState("");
   const [post, { error, isLoading, reset }] = chatApi.usePostChatMutation();
   return (
-    <section
-      className="mt-5 rounded-2xl bg-slate-900 p-5"
-      aria-labelledby="chat-heading"
-    >
-      <h2 id="chat-heading" className="mb-4 text-xl font-bold">
-        Fan chat
-      </h2>
+    <section aria-labelledby="chat-heading">
+      <h2 id="chat-heading">Fan chat</h2>
       <form
-        className="flex gap-2"
         onSubmit={async (e) => {
           e.preventDefault();
           if (!signedIn) return login();
@@ -50,7 +44,6 @@ export function Chat({
         }}
       >
         <input
-          className="min-w-0 flex-1 rounded-lg bg-slate-800 p-3"
           aria-label="Chat message"
           placeholder="Join the conversation"
           maxLength={280}
@@ -61,19 +54,14 @@ export function Chat({
             if (error) reset();
           }}
         />
-        <button
-          className="rounded-lg bg-teal-300 px-4 font-bold text-slate-950 disabled:opacity-60"
-          disabled={isLoading || (signedIn && !text.trim())}
-        >
-          {isLoading ? "Checking..." : "Send"}
+        <button disabled={isLoading || (signedIn && !text.trim())}>
+          {isLoading ? "Checking..." : signedIn ? "Send" : "Sign in"}
         </button>
       </form>
       {error && (
-        <p role="alert" className="mt-2 text-amber-200">
-          {failure("status" in error ? error.status : null)}
-        </p>
+        <p role="alert">{failure("status" in error ? error.status : null)}</p>
       )}
-      <div className="mt-4 flex justify-between text-sm text-teal-300">
+      <div className="between">
         {before ? (
           <button onClick={() => setBefore(undefined)}>Back to latest</button>
         ) : (
@@ -87,30 +75,21 @@ export function Chat({
       </div>
       {isError ? (
         <p role="alert">
-          Chat unavailable.{" "}
-          <button className="underline" onClick={() => refetch()}>
-            Retry
-          </button>
+          Chat unavailable. <button onClick={() => refetch()}>Retry</button>
         </p>
       ) : !page ? (
         <p role="status">Loading chat...</p>
       ) : !page.messages.length ? (
-        <p className="mt-3 text-slate-400">Be the first to comment.</p>
+        <p>Be the first to comment.</p>
       ) : (
-        <ul className="mt-2 max-h-96 overflow-y-auto" aria-live="polite">
+        <ul aria-live="polite">
           {page.messages.map((message) => (
-            <li
-              key={message.id}
-              className="break-words border-t border-slate-800 py-3"
-            >
+            <li key={message.id}>
               <strong>{message.name}</strong>{" "}
-              <time
-                className="text-xs text-slate-400"
-                dateTime={message.createdAt}
-              >
+              <time dateTime={message.createdAt}>
                 {new Date(message.createdAt).toLocaleTimeString()}
               </time>
-              <p className="whitespace-pre-wrap break-all">{message.text}</p>
+              <p>{message.text}</p>
             </li>
           ))}
         </ul>

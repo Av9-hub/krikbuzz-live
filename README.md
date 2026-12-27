@@ -29,15 +29,15 @@ Guests can follow live scores and WebSocket updates, replay deliveries and read 
 | --- | --- |
 | Requirements, architecture, database and API design | Documented; pending implementation review |
 | Module 2 | MongoDB transaction check, HTTP middleware, health and shutdown verified locally |
-| Module 3 | Signup, login, rotating sessions, logout, role checks and RTK Query renewal implemented. Prediction panel includes guest sign-in and signup |
+| Module 3 | Signup, login, rotating sessions, logout, role checks and RTK Query renewal implemented. Guest sign-in and signup available across views |
 | Module 4 | In-memory T20 scoring, player stats, results and cycle rollover implemented |
 | Module 5 | Persistent demo simulator, match list, ball replay and admin simulation implemented locally |
 | Scorecard UI | Planned |
-| Module 6 | Public WebSocket broadcast and ordered replay tested locally. Browser transport ready for future scoreboard integration |
+| Module 6 | Public WebSocket broadcast and ordered replay tested locally. Browser transport drives the public scoreboard |
 | Module 7 | Predictions, live current-cycle standings and guest sign-in implemented locally. Browser review pending |
 | Module 8 | Persistent fan chat, pagination, rate limiting and Cloudflare adapter implemented. Granite checked on 23 synthetic cases. Continuous use disabled |
 | Module 9 | Durable commentary jobs, labelled fallbacks, Ask tools and UI implemented locally. Finite Workers Free smoke checks passed after retries. Sustained coverage unverified |
-| Mobile UX / accessibility | Prediction panel implemented. Full match centre and accessibility review pending |
+| Mobile UX / accessibility | Module 10 integrated locally. Responsive views, keyboard controls and live status. Screen-reader audit pending |
 | Module 1 | Local build, tooling, startup and Express smoke test verified |
 | Hosting and deployment | Planned / not verified |
 | Redis and AI innings summary | Optional, not implemented |
@@ -92,7 +92,7 @@ npm ci
 npm run dev:client
 ```
 
-Visit [the Vite client](http://localhost:5173) or the address Vite prints. The page shows a Tailwind-styled heading. The Redux store registers RTK Query without endpoints. Stop each process with Ctrl+C.
+Visit [the Vite client](http://localhost:5173) or the address Vite prints. Follow the simulated match as a guest. Use the six match views or sign in to participate. Admin accounts can request a delivery. Stop each process with Ctrl+C.
 
 ### Backend
 

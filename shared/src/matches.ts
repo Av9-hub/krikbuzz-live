@@ -53,3 +53,34 @@ export interface ReplayComplete {
   matchId: string;
   lastSeq: number;
 }
+
+export interface InningsCard {
+  team: string;
+  score: Score;
+  extras: number;
+  batters: {
+    name: string;
+    runs: number;
+    balls: number;
+    fours: number;
+    sixes: number;
+    out: boolean;
+    active: boolean;
+    striking: boolean;
+  }[];
+  bowlers: {
+    name: string;
+    legalBalls: number;
+    runs: number;
+    wickets: number;
+    active: boolean;
+  }[];
+}
+export interface MatchCard {
+  lastSeq: number;
+  cycleId: number;
+  opponent: string;
+  current: InningsCard;
+  first: InningsCard | null;
+  target: number | null;
+}

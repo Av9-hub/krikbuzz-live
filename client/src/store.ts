@@ -1,4 +1,4 @@
-﻿import { configureStore } from "@reduxjs/toolkit";
+import { configureStore } from "@reduxjs/toolkit";
 import { createApi } from "@reduxjs/toolkit/query/react";
 import {
   auth,
@@ -9,7 +9,7 @@ import {
 
 export const api = createApi({
   baseQuery,
-  tagTypes: ["Leaderboard", "Chat", "Commentary"],
+  tagTypes: ["Leaderboard", "Chat", "Commentary", "Card"],
   endpoints: (build) => ({
     session: build.mutation<null, AuthCommand>({ queryFn: changeSession }),
   }),

@@ -115,3 +115,7 @@ Chat uses the Workers Free adapter described above. Commentary and Ask use the o
 ## Submission integrity
 
 Review the official assessment's AI-assistance rules. Do not falsely certify independently written or understood work. Before submission, personally inspect code, trace the important flows, run the tests and explain all architecture decisions.
+
+## 27 December 2026 · Codex · Module 10
+
+Integrated the public match centre, scorecard route and stream status. Reviewed Chrome at 360, 768 and 1280 CSS pixels with the real local simulator and AI disabled. The regression run passed 76 tests across 10 files before final presentation adjustments. No public deployment or provider smoke test.

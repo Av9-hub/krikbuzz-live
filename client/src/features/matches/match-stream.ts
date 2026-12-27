@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   LeaderboardEvent,
   ChatEvent,
   CommentaryEvent,
@@ -14,6 +14,7 @@ export function subscribeToMatch(
   refreshLeaderboard?: () => void,
   refreshChat?: () => void,
   refreshCommentary?: () => void,
+  connection?: (status: "Live" | "Reconnecting" | "Disconnected") => void,
 ) {
   let last = since;
   let stopped = false;
@@ -57,6 +58,7 @@ export function subscribeToMatch(
         if (event.lastSeq !== last) socket.close();
         else {
           retryMs = 500;
+          connection?.("Live");
           refreshLeaderboard?.();
           refreshChat?.();
           refreshCommentary?.();
@@ -72,7 +74,9 @@ export function subscribeToMatch(
       last = event.seq;
     };
     socket.onclose = ({ code }) => {
-      if (stopped || code === 1008) return;
+      if (stopped) return;
+      connection?.(code === 1008 ? "Disconnected" : "Reconnecting");
+      if (code === 1008) return;
       timer = setTimeout(connect, retryMs + Math.random() * 250);
       retryMs = Math.min(10000, retryMs * 2);
     };
